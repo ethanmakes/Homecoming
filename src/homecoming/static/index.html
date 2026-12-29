@@ -13,8 +13,9 @@
       --muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --ai: #8b5cf6;
+      --ai-hover: #7c3aed;
       --success: #22c55e;
-      --danger: #ef4444;
       --glass: rgba(255, 255, 255, 0.14);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,7 +30,7 @@
       -webkit-font-smoothing: antialiased;
     }
     header {
-      height: 56px;
+      height: 54px;
       padding: 0 22px;
       border-bottom: 1px solid var(--panel-border);
       display: flex;
@@ -39,7 +40,7 @@
       backdrop-filter: blur(12px);
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ai); box-shadow: 0 0 10px var(--ai); }
     .device-pill {
       display: flex; align-items: center; gap: 8px;
       padding: 6px 12px; border-radius: 999px;
@@ -53,7 +54,7 @@
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 350px;
+      grid-template-columns: 1fr 390px;
       overflow: hidden;
     }
     .stage {
@@ -61,19 +62,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      gap: 14px;
+      padding: 18px;
+      gap: 12px;
       overflow-y: auto;
-      background: radial-gradient(circle at 30% 20%, rgba(59,130,246,0.12), transparent 55%),
-                  radial-gradient(circle at 75% 80%, rgba(168,85,247,0.10), transparent 50%);
+      background: radial-gradient(circle at 30% 20%, rgba(139,92,246,0.14), transparent 55%),
+                  radial-gradient(circle at 75% 80%, rgba(59,130,246,0.12), transparent 50%);
     }
     .mode-switch {
-      display: flex;
-      gap: 6px;
-      background: var(--panel);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--panel-border);
+      display: flex; gap: 6px; background: var(--panel);
+      padding: 4px; border-radius: 12px; border: 1px solid var(--panel-border);
     }
     .mode-btn {
       padding: 7px 16px; border: none; border-radius: 8px; cursor: pointer;
@@ -84,8 +81,8 @@
     .mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .iphone-frame {
-      width: 340px;
-      height: 610px;
+      width: 344px;
+      height: 620px;
       border-radius: 44px;
       padding: 16px 16px 14px;
       background: linear-gradient(160deg, #1e293b 0%, #0f172a 55%, #1e1b4b 100%);
@@ -95,22 +92,14 @@
       flex-direction: column;
       position: relative;
     }
-    .notch {
-      width: 96px; height: 22px; background: #07090e;
-      border-radius: 999px; margin: 0 auto 12px;
-    }
+    .notch { width: 96px; height: 22px; background: #07090e; border-radius: 999px; margin: 0 auto 10px; }
     .page-header {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 10px; padding: 0 4px; font-size: 12px; color: var(--muted);
+      margin-bottom: 8px; padding: 0 4px; font-size: 12px; color: var(--muted);
     }
     .grid {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-auto-rows: 74px;
-      gap: 8px 6px;
-      overflow-y: auto;
-      padding: 2px;
+      flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 74px; gap: 8px 6px; overflow-y: auto; padding: 2px;
     }
     .app-cell {
       display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -128,10 +117,7 @@
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px;
       box-shadow: 0 4px 10px rgba(0,0,0,0.25);
     }
-    .folder-mini {
-      width: 11px; height: 11px; border-radius: 3px; object-fit: cover;
-      background: rgba(255,255,255,0.2);
-    }
+    .folder-mini { width: 11px; height: 11px; border-radius: 3px; object-fit: cover; background: rgba(255,255,255,0.2); }
     .widget-chip {
       width: 50px; height: 50px; border-radius: 13px;
       background: rgba(59,130,246,0.25); border: 1px dashed rgba(147,197,253,0.6);
@@ -142,64 +128,62 @@
       font-size: 10.5px; color: #e2e8f0; text-align: center;
       width: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .page-dots {
-      display: flex; justify-content: center; gap: 6px; padding: 8px 0;
-    }
+    .page-dots { display: flex; justify-content: center; gap: 6px; padding: 8px 0; }
     .page-dot {
       padding: 3px 9px; border-radius: 999px; font-size: 11px; cursor: pointer;
       background: rgba(255,255,255,0.1); color: var(--muted); border: none;
     }
     .page-dot.active { background: #fff; color: #0f172a; font-weight: 600; }
     .dock {
-      height: 68px;
-      border-radius: 24px;
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(14px);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      align-items: center;
-      justify-items: center;
-      padding: 0 8px;
+      height: 68px; border-radius: 24px; background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px); display: grid; grid-template-columns: repeat(4, 1fr);
+      align-items: center; justify-items: center; padding: 0 8px;
     }
 
     .sidebar {
-      background: var(--panel);
-      border-left: 1px solid var(--panel-border);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      overflow-y: auto;
+      background: var(--panel); border-left: 1px solid var(--panel-border);
+      padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
     }
     .card {
-      background: rgba(255,255,255,0.03);
-      border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
     .card h3 { font-size: 13.5px; font-weight: 650; color: #e2e8f0; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .stat {
-      background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 8px; text-align: center;
-    }
-    .stat-num { font-size: 19px; font-weight: 700; color: #fff; }
+    .stat { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 8px; text-align: center; }
+    .stat-num { font-size: 18px; font-weight: 700; color: #fff; }
     .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset-chip {
+      padding: 4px 9px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
+      background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid var(--panel-border);
+    }
+    .preset-chip:hover { background: rgba(139,92,246,0.22); border-color: rgba(139,92,246,0.5); color: #fff; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; color: var(--muted); }
+    .field input, .field textarea {
+      width: 100%; padding: 8px 10px; border-radius: 9px; font-size: 12.5px;
+      border: 1px solid var(--panel-border); background: #0f1117; color: #f8fafc;
+      font-family: inherit;
+    }
+    .field textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
 
     .opt-row {
       display: flex; align-items: center; justify-content: space-between;
-      font-size: 13px; color: #cbd5e1;
+      font-size: 12.5px; color: #cbd5e1;
     }
     .opt-row input[type="number"] {
-      width: 64px; padding: 4px 8px; border-radius: 8px;
+      width: 60px; padding: 4px 8px; border-radius: 8px;
       border: 1px solid var(--panel-border); background: #0f1117; color: #fff;
     }
     .btn {
       width: 100%; padding: 10px 14px; border-radius: 10px; border: none;
-      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
     }
+    .btn-ai { background: var(--ai); color: #fff; }
+    .btn-ai:hover { background: var(--ai-hover); }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-success { background: #16a34a; color: #fff; }
@@ -207,12 +191,12 @@
     .btn-ghost { background: rgba(255,255,255,0.07); color: #e2e8f0; }
     .btn-ghost:hover { background: rgba(255,255,255,0.12); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; }
+    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow-y: auto; }
     .backup-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.04);
-      font-size: 12px;
+      padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.04); font-size: 12px;
     }
     .backup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
     .restore-btn {
@@ -226,13 +210,14 @@
       padding: 10px 18px; border-radius: 10px; font-size: 13px;
       background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
       box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; z-index: 99;
+      max-width: 80vw;
     }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; z-index: 50;
     }
     .modal {
-      width: 420px; max-height: 70vh; background: #1c202c;
+      width: 440px; max-height: 72vh; background: #1c202c;
       border: 1px solid rgba(255,255,255,0.12); border-radius: 22px;
       padding: 18px; display: flex; flex-direction: column; gap: 14px;
     }
@@ -248,7 +233,7 @@
     <div class="brand">
       <div class="brand-dot"></div>
       <span>Homecoming</span>
-      <span style="font-size:12px;color:var(--muted);font-weight:400;">iOS 桌面一键整理器</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:400;">AI iOS 桌面整理器</span>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <div id="devicePill" class="device-pill">
@@ -289,20 +274,45 @@
       </div>
 
       <div class="card">
-        <h3>一键智能整理</h3>
+        <h3>AI 智能整理（OpenAI 兼容接口）</h3>
+        <div class="preset-row">
+          <button class="preset-chip" onclick="applyPreset('deepseek')">DeepSeek</button>
+          <button class="preset-chip" onclick="applyPreset('openai')">OpenAI</button>
+          <button class="preset-chip" onclick="applyPreset('gemini')">Gemini</button>
+          <button class="preset-chip" onclick="applyPreset('ollama')">Ollama 本地</button>
+        </div>
+        <div class="field">
+          <label>API Base URL</label>
+          <input id="aiBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+        </div>
+        <div class="field">
+          <label>API Key（仅保存在本地 data/，不会上传或进 Git）</label>
+          <input id="aiApiKey" type="password" placeholder="sk-..." />
+        </div>
+        <div class="field">
+          <label>模型名称</label>
+          <input id="aiModel" type="text" placeholder="deepseek-chat" />
+        </div>
+        <div class="field">
+          <label>你的整理偏好（告诉 AI 怎么排第 1 页和文件夹）</label>
+          <textarea id="aiPrompt"></textarea>
+        </div>
         <label class="opt-row">
           <span>保留底部 Dock 栏</span>
           <input id="optKeepDock" type="checkbox" checked />
         </label>
         <label class="opt-row">
-          <span>第 1 页高频 App 数量</span>
+          <span>第 1 页 App 上限</span>
           <input id="optPage1Max" type="number" min="0" max="24" value="16" />
         </label>
         <label class="opt-row">
           <span>保留小组件（实验性）</span>
           <input id="optKeepWidgets" type="checkbox" />
         </label>
-        <button class="btn btn-primary" onclick="generatePreview()">生成整理预览</button>
+        <div class="btn-row">
+          <button id="btnAiPreview" class="btn btn-ai" onclick="generateAIPreview()">AI 生成预览</button>
+          <button class="btn btn-ghost" onclick="generateRulePreview()">本地规则预览</button>
+        </div>
         <button id="btnApply" class="btn btn-success" disabled onclick="applyLayout()">应用到 iPhone（自动先备份）</button>
       </div>
 
@@ -336,7 +346,22 @@
     let activeMode = 'current';
     let activePageIdx = 1;
 
-    function showToast(msg, ms = 3200) {
+    const PRESETS = {
+      deepseek: { base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+      openai: { base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+      gemini: { base_url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+      ollama: { base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:14b' },
+    };
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      document.getElementById('aiBaseUrl').value = p.base_url;
+      document.getElementById('aiModel').value = p.model;
+      showToast(`已切换预设：${name}`);
+    }
+
+    function showToast(msg, ms = 3600) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.style.display = 'block';
@@ -346,6 +371,20 @@
 
     function iconUrl(bundleId) {
       return '/api/icon/' + encodeURIComponent(bundleId || '');
+    }
+
+    async function loadAIConfig() {
+      try {
+        const res = await fetch('/api/ai/config');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        document.getElementById('aiBaseUrl').value = cfg.base_url || '';
+        document.getElementById('aiApiKey').value = cfg.api_key || '';
+        document.getElementById('aiModel').value = cfg.model || '';
+        if (!document.getElementById('aiPrompt').value) {
+          document.getElementById('aiPrompt').value = cfg.default_prompt || '';
+        }
+      } catch (_) {}
     }
 
     async function refreshAll() {
@@ -519,8 +558,48 @@
       }
     }
 
-    async function generatePreview() {
-      showToast('正在生成整理预览...');
+    async function generateAIPreview() {
+      const btn = document.getElementById('btnAiPreview');
+      btn.disabled = true;
+      btn.textContent = 'AI 思考分类中...';
+      showToast('正在把 App 清单交给 AI 规划布局（约 10~25 秒）...', 15000);
+      try {
+        const res = await fetch('/api/ai/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base_url: document.getElementById('aiBaseUrl').value,
+            api_key: document.getElementById('aiApiKey').value,
+            model: document.getElementById('aiModel').value,
+            user_prompt: document.getElementById('aiPrompt').value,
+            keep_dock: document.getElementById('optKeepDock').checked,
+            page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '16', 10),
+            keep_widgets: document.getElementById('optKeepWidgets').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'AI 生成失败', 5000);
+          return;
+        }
+        previewSummary = data.summary;
+        document.getElementById('btnModePreview').disabled = false;
+        document.getElementById('btnApply').disabled = false;
+        setMode('preview');
+        const extra = data.meta && data.meta.rescuedMissed > 0
+          ? `（已自动兜底 ${data.meta.rescuedMissed} 个未归类 App，零丢失）`
+          : '（全部精准归类，零遗漏）';
+        showToast(`AI 整理完成：${previewSummary.totalApps} 个 App -> ${previewSummary.totalFolders} 个文件夹 ${extra}`, 5000);
+      } catch (e) {
+        showToast('请求出错: ' + e.message, 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 生成预览';
+      }
+    }
+
+    async function generateRulePreview() {
+      showToast('正在用本地规则生成预览...');
       const res = await fetch('/api/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -540,16 +619,13 @@
       document.getElementById('btnModePreview').disabled = false;
       document.getElementById('btnApply').disabled = false;
       setMode('preview');
-      showToast(`已生成预览：${previewSummary.totalApps} 个 App 整理为 ${previewSummary.totalPages} 页`);
+      showToast(`本地规则预览完成：${previewSummary.totalApps} 个 App -> ${previewSummary.totalPages} 页`);
     }
 
     async function createBackup() {
       showToast('正在备份当前桌面...');
       const res = await fetch('/api/backup', { method: 'POST' });
-      if (!res.ok) {
-        showToast('备份失败');
-        return;
-      }
+      if (!res.ok) { showToast('备份失败'); return; }
       const data = await res.json();
       renderBackups(data.backups);
       showToast('备份成功：' + data.filename);
@@ -590,6 +666,7 @@
       showToast('已恢复到备份时的桌面布局！');
     }
 
+    loadAIConfig();
     refreshAll();
   </script>
 </body>

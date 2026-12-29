@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from pathlib import Path
@@ -12,6 +13,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
+from homecoming.ai_organizer import (
+    DEFAULT_USER_PROMPT,
+    AIConfig,
+    build_ai_organized_layout,
+    load_ai_config,
+    save_ai_config,
+)
 from homecoming.device import (
     DEFAULT_BACKUP_DIR,
     apply_icon_state,
@@ -36,6 +44,16 @@ _session_cache: dict[str, Any] = {
 
 
 class OrganizeRequest(BaseModel):
+    keep_dock: bool = True
+    page1_max_apps: int = 16
+    keep_widgets: bool = False
+
+
+class AIOrganizeRequest(BaseModel):
+    base_url: str = "https://api.openai.com/v1"
+    api_key: str = ""
+    model: str = "gpt-4o-mini"
+    user_prompt: str = DEFAULT_USER_PROMPT
     keep_dock: bool = True
     page1_max_apps: int = 16
     keep_widgets: bool = False
@@ -92,6 +110,51 @@ async def api_backup() -> dict[str, Any]:
     return {"ok": True, "filename": path.name, "backups": list_backups(DEFAULT_BACKUP_DIR)}
 
 
+@app.get("/api/ai/config")
+async def api_get_ai_config() -> dict[str, Any]:
+    cfg = load_ai_config()
+    return {
+        "base_url": cfg.base_url,
+        "api_key": cfg.api_key,
+        "model": cfg.model,
+        "default_prompt": DEFAULT_USER_PROMPT,
+    }
+
+
+@app.post("/api/ai/preview")
+async def api_ai_preview(req: AIOrganizeRequest) -> dict[str, Any]:
+    current = _session_cache.get("current_state")
+    if current is None:
+        try:
+            current = await get_icon_state()
+            _session_cache["current_state"] = current
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"请先连接设备: {e}") from e
+
+    cfg = AIConfig(
+        base_url=req.base_url.strip() or "https://api.openai.com/v1",
+        api_key=req.api_key.strip(),
+        model=req.model.strip() or "gpt-4o-mini",
+    )
+    save_ai_config(cfg)
+
+    try:
+        organized, meta = await asyncio.to_thread(
+            build_ai_organized_layout,
+            current,
+            cfg,
+            user_prompt=req.user_prompt.strip() or DEFAULT_USER_PROMPT,
+            keep_dock=req.keep_dock,
+            page1_max_apps=req.page1_max_apps,
+            keep_widgets=req.keep_widgets,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"AI 整理失败: {e}") from e
+
+    _session_cache["preview_state"] = organized
+    return {"summary": summarize_layout(organized), "meta": meta}
+
+
 @app.post("/api/preview")
 async def api_preview(req: OrganizeRequest) -> dict[str, Any]:
     current = _session_cache.get("current_state")
@@ -116,7 +179,7 @@ async def api_preview(req: OrganizeRequest) -> dict[str, Any]:
 async def api_apply() -> dict[str, Any]:
     preview = _session_cache.get("preview_state")
     if preview is None:
-        raise HTTPException(status_code=400, detail="请先点击「一键智能整理」生成预览")
+        raise HTTPException(status_code=400, detail="请先生成整理预览")
     try:
         backup_path = await apply_icon_state(
             preview,
@@ -199,8 +262,8 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
     webview.create_window(
         "Homecoming — iOS 桌面整理器",
         url,
-        width=1120,
-        height=760,
-        min_size=(920, 640),
+        width=1180,
+        height=800,
+        min_size=(960, 660),
     )
     webview.start()
