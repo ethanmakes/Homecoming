@@ -288,7 +288,9 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
         try:
             from AppKit import NSApplication, NSImage
 
-            logo_path = STATIC_DIR / "logo.png"
+            logo_path = STATIC_DIR / "app_icon.png"
+            if not logo_path.exists():
+                logo_path = STATIC_DIR / "logo.png"
             if logo_path.exists():
                 ns_img = NSImage.alloc().initWithContentsOfFile_(str(logo_path))
                 if ns_img:
