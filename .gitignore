@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+
+# Local & personal device data (never commit user device info or layouts)
+backups/
+data/
+exports/
+*.plist
+*icon_state*.json
+*apps_export*.json
+*layout_plan*.json
+.env
+.env.*
