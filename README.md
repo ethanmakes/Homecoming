@@ -17,6 +17,8 @@ Open-source iOS Home Screen organizer over USB — back up your current layout l
 ## Quick Start
 
 ```bash
+git clone https://github.com/ethanmakes/Homecoming.git
+cd Homecoming
 conda create -n homecoming python=3.12 -y
 conda activate homecoming
 pip install -e .
