@@ -39,12 +39,20 @@ class AIConfig:
     base_url: str = "https://api.openai.com/v1"
     api_key: str = ""
     model: str = "gpt-4o-mini"
+    user_prompt: str = DEFAULT_USER_PROMPT
+    keep_dock: bool = True
+    page1_max_apps: int = 0
+    keep_widgets: bool = False
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "base_url": self.base_url,
             "api_key": self.api_key,
             "model": self.model,
+            "user_prompt": self.user_prompt,
+            "keep_dock": self.keep_dock,
+            "page1_max_apps": self.page1_max_apps,
+            "keep_widgets": self.keep_widgets,
         }
 
 
@@ -59,8 +67,16 @@ def load_ai_config(config_path: Path = DEFAULT_AI_CONFIG_PATH) -> AIConfig:
         try:
             raw = json.loads(config_path.read_text(encoding="utf-8"))
             cfg.base_url = raw.get("base_url") or cfg.base_url
-            cfg.api_key = raw.get("api_key") or cfg.api_key
+            cfg.api_key = raw.get("api_key", cfg.api_key)
             cfg.model = raw.get("model") or cfg.model
+            if "user_prompt" in raw and raw["user_prompt"] is not None:
+                cfg.user_prompt = raw["user_prompt"]
+            if "keep_dock" in raw:
+                cfg.keep_dock = bool(raw["keep_dock"])
+            if "page1_max_apps" in raw:
+                cfg.page1_max_apps = int(raw["page1_max_apps"])
+            if "keep_widgets" in raw:
+                cfg.keep_widgets = bool(raw["keep_widgets"])
         except Exception:
             pass
     return cfg

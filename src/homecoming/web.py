@@ -114,11 +114,24 @@ async def api_backup() -> dict[str, Any]:
 async def api_get_ai_config() -> dict[str, Any]:
     cfg = load_ai_config()
     return {
-        "base_url": cfg.base_url,
-        "api_key": cfg.api_key,
-        "model": cfg.model,
+        **cfg.to_dict(),
         "default_prompt": DEFAULT_USER_PROMPT,
     }
+
+
+@app.post("/api/ai/config")
+async def api_save_ai_config(req: AIOrganizeRequest) -> dict[str, Any]:
+    cfg = AIConfig(
+        base_url=req.base_url.strip() or "https://api.openai.com/v1",
+        api_key=req.api_key.strip(),
+        model=req.model.strip() or "gpt-4o-mini",
+        user_prompt=req.user_prompt,
+        keep_dock=req.keep_dock,
+        page1_max_apps=req.page1_max_apps,
+        keep_widgets=req.keep_widgets,
+    )
+    save_ai_config(cfg)
+    return {"ok": True}
 
 
 @app.post("/api/ai/preview")
@@ -135,6 +148,10 @@ async def api_ai_preview(req: AIOrganizeRequest) -> dict[str, Any]:
         base_url=req.base_url.strip() or "https://api.openai.com/v1",
         api_key=req.api_key.strip(),
         model=req.model.strip() or "gpt-4o-mini",
+        user_prompt=req.user_prompt,
+        keep_dock=req.keep_dock,
+        page1_max_apps=req.page1_max_apps,
+        keep_widgets=req.keep_widgets,
     )
     save_ai_config(cfg)
 

@@ -353,12 +353,65 @@
       ollama: { base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:14b' },
     };
 
+    const STORAGE_KEY = 'homecoming_ai_settings_v1';
+    let _saveTimer = null;
+
+    function readSettingsFromUI() {
+      return {
+        base_url: document.getElementById('aiBaseUrl').value,
+        api_key: document.getElementById('aiApiKey').value,
+        model: document.getElementById('aiModel').value,
+        user_prompt: document.getElementById('aiPrompt').value,
+        keep_dock: document.getElementById('optKeepDock').checked,
+        page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '0', 10),
+        keep_widgets: document.getElementById('optKeepWidgets').checked,
+      };
+    }
+
+    function applySettingsToUI(cfg) {
+      if (!cfg) return;
+      if (cfg.base_url !== undefined) document.getElementById('aiBaseUrl').value = cfg.base_url;
+      if (cfg.api_key !== undefined) document.getElementById('aiApiKey').value = cfg.api_key;
+      if (cfg.model !== undefined) document.getElementById('aiModel').value = cfg.model;
+      if (cfg.user_prompt !== undefined && cfg.user_prompt !== '') {
+        document.getElementById('aiPrompt').value = cfg.user_prompt;
+      } else if (cfg.default_prompt && !document.getElementById('aiPrompt').value) {
+        document.getElementById('aiPrompt').value = cfg.default_prompt;
+      }
+      if (cfg.keep_dock !== undefined) document.getElementById('optKeepDock').checked = !!cfg.keep_dock;
+      if (cfg.page1_max_apps !== undefined) document.getElementById('optPage1Max').value = cfg.page1_max_apps;
+      if (cfg.keep_widgets !== undefined) document.getElementById('optKeepWidgets').checked = !!cfg.keep_widgets;
+    }
+
+    function persistSettings() {
+      const s = readSettingsFromUI();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (_) {}
+      clearTimeout(_saveTimer);
+      _saveTimer = setTimeout(() => {
+        fetch('/api/ai/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(s),
+        }).catch(() => {});
+      }, 300);
+    }
+
+    function bindAutoSave() {
+      ['aiBaseUrl', 'aiApiKey', 'aiModel', 'aiPrompt', 'optKeepDock', 'optPage1Max', 'optKeepWidgets'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', persistSettings);
+        el.addEventListener('change', persistSettings);
+      });
+    }
+
     function applyPreset(name) {
       const p = PRESETS[name];
       if (!p) return;
       document.getElementById('aiBaseUrl').value = p.base_url;
       document.getElementById('aiModel').value = p.model;
-      showToast(`已切换预设：${name}`);
+      persistSettings();
+      showToast(`已切换预设并自动保存：${name}`);
     }
 
     function showToast(msg, ms = 3600) {
@@ -374,15 +427,23 @@
     }
 
     async function loadAIConfig() {
+      // 1. Restore instantly from localStorage if present
+      let localCfg = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          localCfg = JSON.parse(raw);
+          applySettingsToUI(localCfg);
+        }
+      } catch (_) {}
+      // 2. Sync with backend data/ai_config.json (authoritative local file)
       try {
         const res = await fetch('/api/ai/config');
         if (!res.ok) return;
-        const cfg = await res.json();
-        document.getElementById('aiBaseUrl').value = cfg.base_url || '';
-        document.getElementById('aiApiKey').value = cfg.api_key || '';
-        document.getElementById('aiModel').value = cfg.model || '';
-        if (!document.getElementById('aiPrompt').value) {
-          document.getElementById('aiPrompt').value = cfg.default_prompt || '';
+        const serverCfg = await res.json();
+        if (!localCfg || serverCfg.api_key || serverCfg.user_prompt) {
+          applySettingsToUI(serverCfg);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(readSettingsFromUI())); } catch (_) {}
         }
       } catch (_) {}
     }
@@ -666,6 +727,7 @@
       showToast('已恢复到备份时的桌面布局！');
     }
 
+    bindAutoSave();
     loadAIConfig();
     refreshAll();
   </script>
