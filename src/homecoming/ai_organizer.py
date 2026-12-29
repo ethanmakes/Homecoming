@@ -120,20 +120,27 @@ def _extract_apps_for_ai(state: list[Any], keep_dock: bool) -> list[dict[str, st
 
 
 def _parse_json_from_llm(content: str) -> dict[str, Any]:
-    """Parse JSON object from LLM response, tolerating think blocks, fences, and control chars."""
+    """Parse JSON object/array from LLM response, tolerating think blocks and fences."""
     text = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    fence = re.search(r"```(?:json)?\s*([\{\[].*?[\}\]])\s*```", text, re.DOTALL)
     if fence:
         text = fence.group(1)
     else:
-        start = text.find("{")
-        end = text.rfind("}")
-        if start != -1 and end != -1 and end > start:
-            text = text[start : end + 1]
-    # Remove illegal ASCII control characters and trailing commas common in LLM JSON
+        obj_start = text.find("{")
+        arr_start = text.find("[")
+        starts = [p for p in (obj_start, arr_start) if p != -1]
+        if starts:
+            start = min(starts)
+            end_char = "}" if text[start] == "{" else "]"
+            end = text.rfind(end_char)
+            if end > start:
+                text = text[start : end + 1]
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
     text = re.sub(r",\s*([}\]])", r"\1", text)
-    return json.loads(text, strict=False)
+    parsed = json.loads(text, strict=False)
+    if isinstance(parsed, list):
+        return {"page1": [], "folders": parsed}
+    return parsed
 
 
 def call_llm_for_plan(
@@ -189,7 +196,7 @@ def call_llm_for_plan(
     if cfg.api_key:
         headers["Authorization"] = f"Bearer {cfg.api_key}"
 
-    payload: dict[str, Any] = {
+    base_payload: dict[str, Any] = {
         "model": cfg.model,
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -199,17 +206,28 @@ def call_llm_for_plan(
         "stream": True,
     }
 
-    resp = requests.post(endpoint, headers=headers, json=payload, timeout=(15, 180), stream=True)
+    # Disable slow hidden thinking when supported (e.g. Qwen / MaaS gateways),
+    # with automatic fallback to standard OpenAI payload if the endpoint rejects extra fields.
+    enhanced_payload = {
+        **base_payload,
+        "enable_thinking": False,
+        "response_format": {"type": "json_object"},
+    }
+    resp = requests.post(endpoint, headers=headers, json=enhanced_payload, timeout=(15, 180), stream=True)
+    if resp.status_code == 400:
+        resp.close()
+        resp = requests.post(endpoint, headers=headers, json=base_payload, timeout=(15, 180), stream=True)
     if resp.status_code >= 400:
-        raise RuntimeError(f"AI 接口返回错误 ({resp.status_code}): {resp.text[:300]}")
+        err_text = resp.content.decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"AI 接口返回错误 ({resp.status_code}): {err_text}")
 
     content_type = (resp.headers.get("content-type") or "").lower()
     if "text/event-stream" in content_type or "stream" in content_type:
         chunks: list[str] = []
-        for raw_line in resp.iter_lines(decode_unicode=True):
-            if not raw_line:
+        for raw_bytes in resp.iter_lines(decode_unicode=False):
+            if not raw_bytes:
                 continue
-            line = raw_line.strip()
+            line = raw_bytes.decode("utf-8", errors="replace").strip()
             if not line.startswith("data:"):
                 continue
             data_str = line[5:].strip()
@@ -217,7 +235,10 @@ def call_llm_for_plan(
                 break
             try:
                 evt = json.loads(data_str)
-                delta = evt["choices"][0].get("delta") or {}
+                choices = evt.get("choices") or []
+                if not choices:
+                    continue
+                delta = choices[0].get("delta") or {}
                 piece = delta.get("content")
                 if piece:
                     chunks.append(piece)
@@ -225,7 +246,7 @@ def call_llm_for_plan(
                 continue
         content = "".join(chunks)
     else:
-        data = resp.json()
+        data = json.loads(resp.content.decode("utf-8", errors="replace"))
         content = data["choices"][0]["message"]["content"]
 
     if not content.strip():
@@ -291,7 +312,7 @@ def build_ai_organized_layout(
     for f in plan.get("folders", []):
         if not isinstance(f, dict):
             continue
-        fname = str(f.get("name") or "未命名").strip()[:16]
+        fname = str(f.get("name") or f.get("folder") or "未命名").strip()[:16]
         f_apps: list[dict[str, Any]] = []
         for tok in f.get("apps", []):
             aid = _resolve_id(tok)
