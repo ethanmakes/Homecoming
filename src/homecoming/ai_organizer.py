@@ -115,8 +115,10 @@ def call_llm_for_plan(
     page1_max_apps: int = 16,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible chat completions endpoint to classify apps."""
-    if not cfg.api_key and "localhost" not in cfg.base_url and "127.0.0.1" not in cfg.base_url:
-        raise ValueError("请先填写 API Key（本地 Ollama 除外）")
+    base = cfg.base_url.strip().rstrip("/")
+    if not base:
+        raise ValueError("请先填写 API Base URL")
+    endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
 
     system_prompt = (
         "你是一个专业的 iOS 桌面整理专家。你会收到用户手机上所有待整理的 App 列表"
@@ -141,7 +143,6 @@ def call_llm_for_plan(
         f"{json.dumps(apps_meta, ensure_ascii=False)}"
     )
 
-    endpoint = cfg.base_url.rstrip("/") + "/chat/completions"
     headers = {"Content-Type": "application/json"}
     if cfg.api_key:
         headers["Authorization"] = f"Bearer {cfg.api_key}"
