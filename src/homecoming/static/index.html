@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Homecoming — iOS 桌面整理器</title>
+  <title>Homecoming</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
   <style>
     :root {
       --bg: #0f1117;
@@ -40,7 +41,7 @@
       backdrop-filter: blur(12px);
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ai); box-shadow: 0 0 10px var(--ai); }
+    .brand-logo { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12); }
     .device-pill {
       display: flex; align-items: center; gap: 8px;
       padding: 6px 12px; border-radius: 999px;
@@ -231,9 +232,8 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-dot"></div>
+      <img src="/logo.png" class="brand-logo" alt="Homecoming" />
       <span>Homecoming</span>
-      <span style="font-size:12px;color:var(--muted);font-weight:400;">AI iOS 桌面整理器</span>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <div id="devicePill" class="device-pill">

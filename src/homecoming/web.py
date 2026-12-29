@@ -69,6 +69,15 @@ async def index() -> HTMLResponse:
     return HTMLResponse(html_path.read_text(encoding="utf-8"))
 
 
+@app.get("/logo.png")
+@app.get("/favicon.ico")
+async def logo() -> Response:
+    logo_path = STATIC_DIR / "logo.png"
+    if not logo_path.exists():
+        raise HTTPException(status_code=404, detail="Logo not found")
+    return Response(content=logo_path.read_bytes(), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/api/devices")
 async def api_devices() -> dict[str, Any]:
     devices = await list_devices()
@@ -275,12 +284,24 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
 
     import webview
 
+    def _set_macos_dock_icon() -> None:
+        try:
+            from AppKit import NSApplication, NSImage
+
+            logo_path = STATIC_DIR / "logo.png"
+            if logo_path.exists():
+                ns_img = NSImage.alloc().initWithContentsOfFile_(str(logo_path))
+                if ns_img:
+                    NSApplication.sharedApplication().setApplicationIconImage_(ns_img)
+        except Exception:
+            pass
+
     time.sleep(0.5)
     webview.create_window(
-        "Homecoming — iOS 桌面整理器",
+        "Homecoming",
         url,
         width=1180,
         height=800,
         min_size=(960, 660),
     )
-    webview.start()
+    webview.start(_set_macos_dock_icon)

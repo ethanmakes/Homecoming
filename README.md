@@ -1,4 +1,8 @@
-# Homecoming
+<p align="center">
+  <img src="assets/logo.png" width="96" alt="Homecoming Logo" />
+</p>
+
+<h1 align="center">Homecoming</h1>
 
 Open-source iOS Home Screen organizer over USB — back up your current layout losslessly, auto-categorize 200+ apps into clean pages & folders, preview in a lightweight desktop window, and apply without jailbreak or MDM lock-in.
 
