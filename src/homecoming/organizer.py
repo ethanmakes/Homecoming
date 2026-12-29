@@ -54,9 +54,9 @@ CATEGORY_RULES: list[CategoryRule] = [
             "douban", "tieba", "v2ex", "jike",
         ),
         name_keywords=(
-            "微信", "QQ", "钉钉", "飞书", "微博", "小红书", "知乎", "会议",
+            "微信", "钉钉", "飞书", "微博", "小红书", "知乎", "会议",
             "邮件", "邮箱", "短信", "社交", "聊天", "豆瓣", "贴吧", "论坛",
-            "社区", "即刻", "脉脉", "领英", "LinkedIn",
+            "社区", "即刻", "脉脉", "领英", "LinkedIn", "Discord", "Telegram",
         ),
     ),
     CategoryRule(
@@ -74,7 +74,7 @@ CATEGORY_RULES: list[CategoryRule] = [
             "ibooks", "kindle", "weread", "tencent.weread",
         ),
         name_keywords=(
-            "AI", "GPT", "Claude", "Gemini", "DeepSeek", "Kimi", "豆包",
+            "GPT", "Claude", "Gemini", "DeepSeek", "Kimi", "豆包",
             "元宝", "通义", "文心", "智谱", "笔记", "备忘", "日历", "提醒",
             "文档", "表格", "讲演", "WPS", "Office", "网盘", "云盘", "翻译",
             "词典", "扫描", "待办", "思维导图", "阅读", "读书", "图书",
@@ -176,8 +176,8 @@ CATEGORY_RULES: list[CategoryRule] = [
         ),
         name_keywords=(
             "游戏", "王者", "原神", "崩坏", "绝区零", "和平精英", "金铲铲",
-            "英雄联盟", "Steam", "TapTap", "桌游", "棋牌", "麻将", "斗地主",
-            "狼人杀", "剧本杀", "Switch", "PS", "Xbox",
+            "英雄联盟", "飞车", "Steam", "TapTap", "桌游", "棋牌", "麻将", "斗地主",
+            "狼人杀", "剧本杀", "Switch", "PlayStation", "Xbox",
         ),
     ),
     CategoryRule(
