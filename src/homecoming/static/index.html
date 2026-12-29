@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Homecoming — iOS 桌面整理器</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --glass: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      height: 56px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(23, 26, 35, 0.85);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .device-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border);
+      font-size: 13px; color: var(--muted);
+    }
+    .device-pill.connected { color: #dcfce7; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+    .device-pill.connected .status-dot { background: var(--success); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      overflow: hidden;
+    }
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+      overflow-y: auto;
+      background: radial-gradient(circle at 30% 20%, rgba(59,130,246,0.12), transparent 55%),
+                  radial-gradient(circle at 75% 80%, rgba(168,85,247,0.10), transparent 50%);
+    }
+    .mode-switch {
+      display: flex;
+      gap: 6px;
+      background: var(--panel);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+    }
+    .mode-btn {
+      padding: 7px 16px; border: none; border-radius: 8px; cursor: pointer;
+      background: transparent; color: var(--muted); font-size: 13px; font-weight: 550;
+      transition: all 0.15s;
+    }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+    .mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .iphone-frame {
+      width: 340px;
+      height: 610px;
+      border-radius: 44px;
+      padding: 16px 16px 14px;
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 55%, #1e1b4b 100%);
+      border: 5px solid #2b3142;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .notch {
+      width: 96px; height: 22px; background: #07090e;
+      border-radius: 999px; margin: 0 auto 12px;
+    }
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding: 0 4px; font-size: 12px; color: var(--muted);
+    }
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 74px;
+      gap: 8px 6px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .app-cell {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; user-select: none;
+    }
+    .app-icon {
+      width: 50px; height: 50px; border-radius: 13px;
+      object-fit: cover; background: rgba(255,255,255,0.1);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .folder-icon {
+      width: 50px; height: 50px; border-radius: 13px;
+      background: var(--glass); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.18);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+    .folder-mini {
+      width: 11px; height: 11px; border-radius: 3px; object-fit: cover;
+      background: rgba(255,255,255,0.2);
+    }
+    .widget-chip {
+      width: 50px; height: 50px; border-radius: 13px;
+      background: rgba(59,130,246,0.25); border: 1px dashed rgba(147,197,253,0.6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: #bfdbfe;
+    }
+    .app-label {
+      font-size: 10.5px; color: #e2e8f0; text-align: center;
+      width: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .page-dots {
+      display: flex; justify-content: center; gap: 6px; padding: 8px 0;
+    }
+    .page-dot {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; cursor: pointer;
+      background: rgba(255,255,255,0.1); color: var(--muted); border: none;
+    }
+    .page-dot.active { background: #fff; color: #0f172a; font-weight: 600; }
+    .dock {
+      height: 68px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      justify-items: center;
+      padding: 0 8px;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--panel-border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h3 { font-size: 13.5px; font-weight: 650; color: #e2e8f0; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat {
+      background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 8px; text-align: center;
+    }
+    .stat-num { font-size: 19px; font-weight: 700; color: #fff; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: #cbd5e1;
+    }
+    .opt-row input[type="number"] {
+      width: 64px; padding: 4px 8px; border-radius: 8px;
+      border: 1px solid var(--panel-border); background: #0f1117; color: #fff;
+    }
+    .btn {
+      width: 100%; padding: 10px 14px; border-radius: 10px; border: none;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-ghost { background: rgba(255,255,255,0.07); color: #e2e8f0; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; }
+    .backup-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.04);
+      font-size: 12px;
+    }
+    .backup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
+    .restore-btn {
+      flex-shrink: 0; padding: 4px 9px; border-radius: 6px; border: none;
+      background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11.5px; cursor: pointer;
+    }
+    .restore-btn:hover { background: rgba(239,68,68,0.32); }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; border-radius: 10px; font-size: 13px;
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; z-index: 99;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal {
+      width: 420px; max-height: 70vh; background: #1c202c;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 22px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px;
+      overflow-y: auto; padding: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>Homecoming</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:400;">iOS 桌面一键整理器</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="devicePill" class="device-pill">
+        <span class="status-dot"></span>
+        <span id="deviceText">正在检测 iPhone...</span>
+      </div>
+      <button class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:12.5px;" onclick="refreshAll()">刷新连接</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="mode-switch">
+        <button id="btnModeCurrent" class="mode-btn active" onclick="setMode('current')">当前手机桌面</button>
+        <button id="btnModePreview" class="mode-btn" disabled onclick="setMode('preview')">整理后预览</button>
+      </div>
+
+      <div class="iphone-frame">
+        <div class="notch"></div>
+        <div class="page-header">
+          <span id="pageTitle">第 1 页</span>
+          <span id="pageHint">点击文件夹可查看内部 App</span>
+        </div>
+        <div id="grid" class="grid"></div>
+        <div id="pageDots" class="page-dots"></div>
+        <div id="dock" class="dock"></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h3>桌面统计</h3>
+        <div class="stats">
+          <div class="stat"><div id="statApps" class="stat-num">-</div><div class="stat-lbl">App 总数</div></div>
+          <div class="stat"><div id="statPages" class="stat-num">-</div><div class="stat-lbl">桌面页数</div></div>
+          <div class="stat"><div id="statFolders" class="stat-num">-</div><div class="stat-lbl">文件夹</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>一键智能整理</h3>
+        <label class="opt-row">
+          <span>保留底部 Dock 栏</span>
+          <input id="optKeepDock" type="checkbox" checked />
+        </label>
+        <label class="opt-row">
+          <span>第 1 页高频 App 数量</span>
+          <input id="optPage1Max" type="number" min="0" max="24" value="16" />
+        </label>
+        <label class="opt-row">
+          <span>保留小组件（实验性）</span>
+          <input id="optKeepWidgets" type="checkbox" />
+        </label>
+        <button class="btn btn-primary" onclick="generatePreview()">生成整理预览</button>
+        <button id="btnApply" class="btn btn-success" disabled onclick="applyLayout()">应用到 iPhone（自动先备份）</button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>安全备份与恢复</h3>
+          <button class="btn btn-ghost" style="width:auto;padding:4px 10px;font-size:12px;" onclick="createBackup()">立即备份</button>
+        </div>
+        <div id="backupList" class="backup-list">
+          <div style="font-size:12px;color:var(--muted);">暂无备份</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="folderModal" class="modal-backdrop" onclick="if(event.target===this) closeFolder()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">文件夹</h3>
+        <button class="btn btn-ghost" style="width:auto;padding:4px 10px;font-size:12px;" onclick="closeFolder()">关闭</button>
+      </div>
+      <div id="modalGrid" class="modal-grid"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentSummary = null;
+    let previewSummary = null;
+    let activeMode = 'current';
+    let activePageIdx = 1;
+
+    function showToast(msg, ms = 3200) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+    }
+
+    function iconUrl(bundleId) {
+      return '/api/icon/' + encodeURIComponent(bundleId || '');
+    }
+
+    async function refreshAll() {
+      try {
+        const dRes = await fetch('/api/devices');
+        const dData = await dRes.json();
+        const pill = document.getElementById('devicePill');
+        const txt = document.getElementById('deviceText');
+        if (dData.devices && dData.devices.length > 0) {
+          const d = dData.devices[0];
+          pill.classList.add('connected');
+          txt.textContent = `${d.name} · iOS ${d.iosVersion} (${d.connectionType})`;
+        } else {
+          pill.classList.remove('connected');
+          txt.textContent = '未检测到 iPhone（请插数据线并信任电脑）';
+          return;
+        }
+
+        const [sRes, bRes] = await Promise.all([fetch('/api/state'), fetch('/api/backups')]);
+        if (sRes.ok) {
+          const sData = await sRes.json();
+          currentSummary = sData.summary;
+          activePageIdx = 1;
+          render();
+        }
+        if (bRes.ok) {
+          const bData = await bRes.json();
+          renderBackups(bData.backups);
+        }
+      } catch (e) {
+        showToast('连接失败: ' + e.message);
+      }
+    }
+
+    function setMode(mode) {
+      activeMode = mode;
+      activePageIdx = 1;
+      document.getElementById('btnModeCurrent').classList.toggle('active', mode === 'current');
+      document.getElementById('btnModePreview').classList.toggle('active', mode === 'preview');
+      render();
+    }
+
+    function render() {
+      const summary = activeMode === 'preview' ? previewSummary : currentSummary;
+      if (!summary) return;
+
+      document.getElementById('statApps').textContent = summary.totalApps;
+      document.getElementById('statPages').textContent = summary.totalPages;
+      document.getElementById('statFolders').textContent = summary.totalFolders;
+
+      const pages = summary.pages || [];
+      const dockPage = pages[0] || { items: [] };
+      const contentPages = pages.slice(1);
+      if (activePageIdx < 1 || activePageIdx > contentPages.length) activePageIdx = 1;
+
+      const currentPage = contentPages[activePageIdx - 1] || { label: '空', items: [] };
+      document.getElementById('pageTitle').textContent = currentPage.label;
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      for (const item of currentPage.items) {
+        const cell = document.createElement('div');
+        cell.className = 'app-cell';
+        if (item.type === 'folder') {
+          const fBox = document.createElement('div');
+          fBox.className = 'folder-icon';
+          for (const sub of (item.apps || []).slice(0, 9)) {
+            const img = document.createElement('img');
+            img.className = 'folder-mini';
+            img.loading = 'lazy';
+            img.src = iconUrl(sub.bundleId);
+            fBox.appendChild(img);
+          }
+          cell.appendChild(fBox);
+          const lbl = document.createElement('div');
+          lbl.className = 'app-label';
+          lbl.textContent = `${item.name} (${item.count})`;
+          cell.appendChild(lbl);
+          cell.onclick = () => openFolder(item);
+        } else if (item.type === 'widget') {
+          const w = document.createElement('div');
+          w.className = 'widget-chip';
+          w.textContent = '组件';
+          cell.appendChild(w);
+          const lbl = document.createElement('div');
+          lbl.className = 'app-label';
+          lbl.textContent = item.name || '小组件';
+          cell.appendChild(lbl);
+        } else {
+          const img = document.createElement('img');
+          img.className = 'app-icon';
+          img.loading = 'lazy';
+          img.src = iconUrl(item.bundleId);
+          cell.appendChild(img);
+          const lbl = document.createElement('div');
+          lbl.className = 'app-label';
+          lbl.textContent = item.name;
+          cell.appendChild(lbl);
+        }
+        grid.appendChild(cell);
+      }
+
+      const dots = document.getElementById('pageDots');
+      dots.innerHTML = '';
+      contentPages.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'page-dot' + (idx + 1 === activePageIdx ? ' active' : '');
+        btn.textContent = idx + 1;
+        btn.onclick = () => { activePageIdx = idx + 1; render(); };
+        dots.appendChild(btn);
+      });
+
+      const dock = document.getElementById('dock');
+      dock.innerHTML = '';
+      for (const item of dockPage.items) {
+        const img = document.createElement('img');
+        img.className = 'app-icon';
+        img.style.width = '46px';
+        img.style.height = '46px';
+        img.src = iconUrl(item.bundleId);
+        img.title = item.name;
+        dock.appendChild(img);
+      }
+    }
+
+    function openFolder(folder) {
+      document.getElementById('modalTitle').textContent = `${folder.name}（${folder.count} 个 App）`;
+      const mg = document.getElementById('modalGrid');
+      mg.innerHTML = '';
+      for (const app of folder.apps || []) {
+        const cell = document.createElement('div');
+        cell.className = 'app-cell';
+        const img = document.createElement('img');
+        img.className = 'app-icon';
+        img.src = iconUrl(app.bundleId);
+        const lbl = document.createElement('div');
+        lbl.className = 'app-label';
+        lbl.textContent = app.name;
+        cell.appendChild(img);
+        cell.appendChild(lbl);
+        mg.appendChild(cell);
+      }
+      document.getElementById('folderModal').style.display = 'flex';
+    }
+
+    function closeFolder() {
+      document.getElementById('folderModal').style.display = 'none';
+    }
+
+    function renderBackups(backups) {
+      const box = document.getElementById('backupList');
+      if (!backups || backups.length === 0) {
+        box.innerHTML = '<div style="font-size:12px;color:var(--muted);">暂无备份</div>';
+        return;
+      }
+      box.innerHTML = '';
+      for (const b of backups) {
+        const row = document.createElement('div');
+        row.className = 'backup-item';
+        const name = document.createElement('div');
+        name.className = 'backup-name';
+        name.title = b.filename;
+        name.textContent = `${b.modified.replace('T', ' ')}`;
+        const btn = document.createElement('button');
+        btn.className = 'restore-btn';
+        btn.textContent = '恢复';
+        btn.onclick = () => restoreBackup(b.filename);
+        row.appendChild(name);
+        row.appendChild(btn);
+        box.appendChild(row);
+      }
+    }
+
+    async function generatePreview() {
+      showToast('正在生成整理预览...');
+      const res = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keep_dock: document.getElementById('optKeepDock').checked,
+          page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '16', 10),
+          keep_widgets: document.getElementById('optKeepWidgets').checked,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || '生成失败');
+        return;
+      }
+      const data = await res.json();
+      previewSummary = data.summary;
+      document.getElementById('btnModePreview').disabled = false;
+      document.getElementById('btnApply').disabled = false;
+      setMode('preview');
+      showToast(`已生成预览：${previewSummary.totalApps} 个 App 整理为 ${previewSummary.totalPages} 页`);
+    }
+
+    async function createBackup() {
+      showToast('正在备份当前桌面...');
+      const res = await fetch('/api/backup', { method: 'POST' });
+      if (!res.ok) {
+        showToast('备份失败');
+        return;
+      }
+      const data = await res.json();
+      renderBackups(data.backups);
+      showToast('备份成功：' + data.filename);
+    }
+
+    async function applyLayout() {
+      if (!confirm('确认将当前预览布局写入 iPhone？（系统会自动先备份当前桌面，随时可恢复）')) return;
+      showToast('正在自动备份并写入 iPhone...');
+      const res = await fetch('/api/apply', { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || '应用失败');
+        return;
+      }
+      const data = await res.json();
+      renderBackups(data.backups);
+      currentSummary = previewSummary;
+      setMode('current');
+      showToast('整理完成！拔掉数据线后可随时自由拖动图标');
+    }
+
+    async function restoreBackup(filename) {
+      if (!confirm(`确认恢复备份 ${filename} 到 iPhone？`)) return;
+      showToast('正在恢复备份...');
+      const res = await fetch('/api/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || '恢复失败');
+        return;
+      }
+      const data = await res.json();
+      currentSummary = data.summary;
+      setMode('current');
+      showToast('已恢复到备份时的桌面布局！');
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

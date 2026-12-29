@@ -1,18 +1,13 @@
 # Homecoming
 
-Open-source iOS Home Screen organizer over USB — back up your current layout, auto-categorize 200+ apps into clean pages & folders, preview visually, and apply without jailbreak or MDM lock-in.
+Open-source iOS Home Screen organizer over USB — back up your current layout losslessly, auto-categorize 200+ apps into clean pages & folders, preview in a lightweight desktop window, and apply without jailbreak or MDM lock-in.
 
 ## Features
 
-- **Zero lock-in**: Uses iOS `com.apple.springboardservices` over USB. Once applied, unplug and drag icons freely as usual.
-- **Safety first**: Automatically backs up your existing Home Screen layout before any write, with one-click restore.
-- **Smart organization**: Categorizes installed apps into clean pages and folders.
-- **Local & private**: Everything runs locally on your Mac. No device data is uploaded or committed.
-
-## Prerequisites
-
-- macOS with Python 3.11+ (or Conda)
-- iPhone connected via USB cable ("Trust This Computer" enabled)
+- **Zero lock-in**: Uses iOS `com.apple.springboardservices` over USB/Wi-Fi. After applying, unplug your iPhone and drag/edit icons freely as usual.
+- **Lossless backup & one-click restore**: Automatically saves a native binary `.plist` backup before any write.
+- **Lightweight desktop GUI**: Native macOS `WKWebView` window via `pywebview` (no bloated Electron bundle), displaying real app icons fetched from your iPhone.
+- **Local & private**: Runs 100% locally. Personal layouts, backups, and icon caches are ignored by `.gitignore`.
 
 ## Quick Start
 
@@ -20,6 +15,19 @@ Open-source iOS Home Screen organizer over USB — back up your current layout, 
 conda create -n homecoming python=3.12 -y
 conda activate homecoming
 pip install -e .
+
+# Launch desktop GUI
+homecoming
+```
+
+### CLI Commands
+
+```bash
+homecoming devices              # List connected iOS devices
+homecoming backup               # Save a lossless .plist backup
+homecoming organize             # Dry-run preview of organized layout
+homecoming organize --apply     # Auto-backup and apply layout to iPhone
+homecoming restore <file.plist> # Restore a previous backup
 ```
 
 ## License
