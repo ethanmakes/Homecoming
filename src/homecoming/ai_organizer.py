@@ -16,11 +16,22 @@ from homecoming.organizer import extract_all_items, get_app_id, make_folder
 
 DEFAULT_AI_CONFIG_PATH = Path("data/ai_config.json")
 
-DEFAULT_USER_PROMPT = (
-    "结合我原来第 1 页的常用习惯，挑选最常用的核心 App 放在第 1 页；"
-    "其余所有 App 按清晰实用的中文场景分类建文件夹（控制在 8~12 个文件夹内），"
-    "尽量把每个 App 都精准归类，不要把大量 App 堆进「其他」。"
-)
+DEFAULT_USER_PROMPT = """【我的画像】
+技术从业者，装有大量工具软件与国际应用（如 X、Telegram、Spotify、Chrome 等）。不要按地域或苹果默认全家桶去猜常用 App，严格按 App 的实际功能归类。
+
+【分类原则】
+同类功能放一起，避免笼统的「其他/综合」大杂烩，建议拆分为清晰的功能域：
+- 社区与社交（社区论坛、即时通讯分开或清晰归类）
+- 流媒体与音视频（音乐、视频、直播、播客、播放器）
+- 区块链与 Web3（钱包、交易所、行情与链上工具）
+- 银行与金融支付（银行、支付、证券、理财、记账）
+- 汽车与出行（车机/车控、地图导航、打车、航旅、交管）
+- 开发与网络工具（开发调试、终端、代理/VPN、密码安全、系统工具）
+- AI 与效率办公（AI 助手、笔记、文档、网盘、翻译、阅读）
+- 购物与生活（电商、外卖、快递、智能家居、运动健康）
+- 摄影与创作（相机、相册、修图、视频剪辑）
+- 游戏（游戏本体与游戏社区）
+- 苹果原生（低频系统自带 App 统一收拢）"""
 
 
 @dataclass
@@ -64,16 +75,16 @@ def save_ai_config(cfg: AIConfig, config_path: Path = DEFAULT_AI_CONFIG_PATH) ->
     )
 
 
-def _extract_apps_with_origin(state: list[Any], keep_dock: bool) -> list[dict[str, Any]]:
-    """Build a compact list of non-dock apps with their original page number."""
-    result: list[dict[str, Any]] = []
+def _extract_apps_for_ai(state: list[Any], keep_dock: bool) -> list[dict[str, str]]:
+    """Build a compact list of non-dock apps (id + display name) without page-1 bias."""
+    result: list[dict[str, str]] = []
     seen: set[str] = set()
 
-    def _walk(items: list[Any], page_num: int) -> None:
+    def _walk(items: list[Any]) -> None:
         for item in items:
             if is_folder(item):
                 for sub in item.get("iconLists", []):
-                    _walk(sub, page_num)
+                    _walk(sub)
             elif is_app_icon(item):
                 aid = get_app_id(item)
                 if not aid or aid in seen:
@@ -83,13 +94,12 @@ def _extract_apps_with_origin(state: list[Any], keep_dock: bool) -> list[dict[st
                     {
                         "id": aid,
                         "name": item.get("displayName") or aid,
-                        "page": page_num,
                     }
                 )
 
     start_idx = 1 if keep_dock else 0
     for idx in range(start_idx, len(state)):
-        _walk(state[idx], idx)
+        _walk(state[idx])
     return result
 
 
@@ -108,11 +118,11 @@ def _parse_json_from_llm(content: str) -> dict[str, Any]:
 
 
 def call_llm_for_plan(
-    apps_meta: list[dict[str, Any]],
+    apps_meta: list[dict[str, str]],
     cfg: AIConfig,
     *,
     user_prompt: str = DEFAULT_USER_PROMPT,
-    page1_max_apps: int = 16,
+    page1_max_apps: int = 0,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible chat completions endpoint to classify apps."""
     base = cfg.base_url.strip().rstrip("/")
@@ -120,21 +130,31 @@ def call_llm_for_plan(
         raise ValueError("请先填写 API Base URL")
     endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
 
+    page1_rule = (
+        "1. page1 必须为空数组 []，所有 App 全部按功能归类进 folders，不要单独散落在首页。\n"
+        if page1_max_apps <= 0
+        else (
+            f"1. page1 最多放 {page1_max_apps} 个 App id，且只放用户在偏好中明确点名或高确定性符合其画像的高频核心 App；"
+            "不要盲目放苹果出厂全家桶，也不要按地域臆测。\n"
+        )
+    )
+
     system_prompt = (
-        "你是一个专业的 iOS 桌面整理专家。你会收到用户手机上所有待整理的 App 列表"
-        "（每项包含 id、name 和用户当前所在页码 page，其中 page=1 的通常是用户原本常用的 App）。\n"
+        "你是一个严谨的 iOS 桌面信息架构师。你会收到用户手机上所有待整理的 App 列表（仅包含 id 和 name），"
+        "以及用户的个人画像与分类原则。\n"
         "请严格返回一个合法的 JSON 对象，格式如下：\n"
         "{\n"
         '  "page1": ["bundle.id.1", ...],\n'
         '  "folders": [\n'
-        '    {"name": "文件夹中文名", "apps": ["bundle.id.2", ...]}\n'
+        '    {"name": "文件夹名", "apps": ["bundle.id.2", ...]}\n'
         "  ]\n"
         "}\n"
-        "严格要求：\n"
-        f"1. page1 最多放 {page1_max_apps} 个最常用的 App id。\n"
-        "2. 列表中每一个 App id 必须且只能出现一次（要么在 page1，要么在某个 folder 的 apps 中）。\n"
-        "3. 只能使用输入里存在的 id，绝对不要编造或修改 id。\n"
-        "4. 文件夹名称简洁美观（2~5个中文字），不要输出除 JSON 以外的任何文字。"
+        "严格约束：\n"
+        f"{page1_rule}"
+        "2. 严格依据每个 App 的真实功能（结合 bundle id 与名称）以及用户的分类原则归类，禁止按地区/国籍刻板印象臆测。\n"
+        "3. 同类强功能域放一起（例如流媒体归流媒体、社区归社区、汽车归汽车、银行归银行、区块链归区块链），避免出现塞满几十个 App 的「其他」大杂烩。\n"
+        "4. 输入列表中的每一个 App id 必须且只能出现一次（要么在 page1，要么在某个 folder 的 apps 中），绝对不能编造、修改或遗漏 id。\n"
+        "5. 文件夹名称简洁清晰（2~6 个字），不要输出除 JSON 以外的任何解释文字。"
     )
 
     user_message = (
@@ -171,7 +191,7 @@ def build_ai_organized_layout(
     *,
     user_prompt: str = DEFAULT_USER_PROMPT,
     keep_dock: bool = True,
-    page1_max_apps: int = 16,
+    page1_max_apps: int = 0,
     keep_widgets: bool = False,
 ) -> tuple[list[Any], dict[str, Any]]:
     """Use AI to organize the layout while guaranteeing zero lost or hallucinated apps."""
@@ -189,7 +209,7 @@ def build_ai_organized_layout(
         else:
             anon_apps.append(app)
 
-    apps_meta = _extract_apps_with_origin(current_state, keep_dock=keep_dock)
+    apps_meta = _extract_apps_for_ai(current_state, keep_dock=keep_dock)
     plan = call_llm_for_plan(
         apps_meta,
         cfg,

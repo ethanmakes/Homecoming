@@ -45,7 +45,7 @@ _session_cache: dict[str, Any] = {
 
 class OrganizeRequest(BaseModel):
     keep_dock: bool = True
-    page1_max_apps: int = 16
+    page1_max_apps: int = 0
     keep_widgets: bool = False
 
 
@@ -55,7 +55,7 @@ class AIOrganizeRequest(BaseModel):
     model: str = "gpt-4o-mini"
     user_prompt: str = DEFAULT_USER_PROMPT
     keep_dock: bool = True
-    page1_max_apps: int = 16
+    page1_max_apps: int = 0
     keep_widgets: bool = False
 
 

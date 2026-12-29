@@ -294,16 +294,16 @@
           <input id="aiModel" type="text" placeholder="deepseek-chat" />
         </div>
         <div class="field">
-          <label>你的整理偏好（告诉 AI 怎么排第 1 页和文件夹）</label>
-          <textarea id="aiPrompt"></textarea>
+          <label>你的画像与分类偏好（告诉 AI 怎么归类，不猜地域/全家桶）</label>
+          <textarea id="aiPrompt" style="min-height: 120px;"></textarea>
         </div>
         <label class="opt-row">
           <span>保留底部 Dock 栏</span>
           <input id="optKeepDock" type="checkbox" checked />
         </label>
         <label class="opt-row">
-          <span>第 1 页 App 上限</span>
-          <input id="optPage1Max" type="number" min="0" max="24" value="16" />
+          <span>首页散放 App 数（0 = 全进文件夹）</span>
+          <input id="optPage1Max" type="number" min="0" max="24" value="0" />
         </label>
         <label class="opt-row">
           <span>保留小组件（实验性）</span>
