@@ -4,6 +4,10 @@
 
 <h1 align="center">Homecoming</h1>
 
+<p align="center">
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a>
+</p>
+
 Open-source iOS Home Screen organizer over USB — back up your current layout losslessly, auto-categorize 200+ apps into clean pages & folders, preview in a lightweight desktop window, and apply without jailbreak or MDM lock-in.
 
 ## Features
