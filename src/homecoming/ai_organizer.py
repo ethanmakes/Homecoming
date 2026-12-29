@@ -120,7 +120,7 @@ def _extract_apps_for_ai(state: list[Any], keep_dock: bool) -> list[dict[str, st
 
 
 def _parse_json_from_llm(content: str) -> dict[str, Any]:
-    """Parse JSON object from LLM response, stripping think blocks and markdown fences."""
+    """Parse JSON object from LLM response, tolerating think blocks, fences, and control chars."""
     text = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
     fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
     if fence:
@@ -130,7 +130,10 @@ def _parse_json_from_llm(content: str) -> dict[str, Any]:
         end = text.rfind("}")
         if start != -1 and end != -1 and end > start:
             text = text[start : end + 1]
-    return json.loads(text)
+    # Remove illegal ASCII control characters and trailing commas common in LLM JSON
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    text = re.sub(r",\s*([}\]])", r"\1", text)
+    return json.loads(text, strict=False)
 
 
 def call_llm_for_plan(
