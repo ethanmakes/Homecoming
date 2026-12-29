@@ -120,8 +120,8 @@ def _extract_apps_for_ai(state: list[Any], keep_dock: bool) -> list[dict[str, st
 
 
 def _parse_json_from_llm(content: str) -> dict[str, Any]:
-    """Parse JSON object from LLM response, stripping markdown fences if present."""
-    text = content.strip()
+    """Parse JSON object from LLM response, stripping think blocks and markdown fences."""
+    text = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
     fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
     if fence:
         text = fence.group(1)
@@ -140,43 +140,46 @@ def call_llm_for_plan(
     user_prompt: str = DEFAULT_USER_PROMPT,
     page1_max_apps: int = 0,
 ) -> dict[str, Any]:
-    """Call an OpenAI-compatible chat completions endpoint to classify apps."""
+    """Call an OpenAI-compatible endpoint using compact numeric indices and SSE streaming."""
     base = cfg.base_url.strip().rstrip("/")
     if not base:
         raise ValueError("请先填写 API Base URL")
     endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
 
     page1_rule = (
-        "1. page1 必须为空数组 []，所有 App 全部按功能归类进 folders，不要单独散落在首页。\n"
+        "1. page1 必须为空数组 []，所有 App 编号全部归类进 folders。\n"
         if page1_max_apps <= 0
         else (
-            f"1. page1 最多放 {page1_max_apps} 个 App id，且只放用户在偏好中明确点名或高确定性符合其画像的高频核心 App；"
+            f"1. page1 最多放 {page1_max_apps} 个 App 编号，且只放用户在偏好中明确点名或高确定性符合其画像的核心 App；"
             "不要盲目放苹果出厂全家桶，也不要按地域臆测。\n"
         )
     )
 
     system_prompt = (
-        "你是一个严谨的 iOS 桌面信息架构师。你会收到用户手机上所有待整理的 App 列表（仅包含 id 和 name），"
-        "以及用户的个人画像与分类原则。\n"
-        "请严格返回一个合法的 JSON 对象，格式如下：\n"
+        "你是一个严谨的 iOS 桌面信息架构师。你会收到带数字编号（0 开始）的 App 列表以及用户的画像与分类原则。\n"
+        "请严格返回一个合法的 JSON 对象，只使用数字编号（整数）代表 App，格式如下：\n"
         "{\n"
-        '  "page1": ["bundle.id.1", ...],\n'
+        '  "page1": [0, 3],\n'
         '  "folders": [\n'
-        '    {"name": "文件夹名", "apps": ["bundle.id.2", ...]}\n'
+        '    {"name": "文件夹名", "apps": [1, 2, 4]}\n'
         "  ]\n"
         "}\n"
         "严格约束：\n"
         f"{page1_rule}"
-        "2. 严格依据每个 App 的真实功能（结合 bundle id 与名称）以及用户的分类原则归类，禁止按地区/国籍刻板印象臆测。\n"
-        "3. 同类强功能域放一起（例如流媒体归流媒体、社区归社区、汽车归汽车、银行归银行、区块链归区块链），避免出现塞满几十个 App 的「其他」大杂烩。\n"
-        "4. 输入列表中的每一个 App id 必须且只能出现一次（要么在 page1，要么在某个 folder 的 apps 中），绝对不能编造、修改或遗漏 id。\n"
-        "5. 文件夹名称简洁清晰（2~6 个字），不要输出除 JSON 以外的任何解释文字。"
+        "2. 严格依据每个 App 的真实功能（结合名称与 bundle id）及用户分类原则归类，禁止按地区/国籍臆测。\n"
+        "3. 同类强功能域放一起（如流媒体、社区、汽车、银行、区块链等各自成组），避免把几十个 App 塞进「其他」。\n"
+        f"4. 编号 0 到 {len(apps_meta) - 1} 中的每一个整数必须且只能出现一次，不要遗漏或编造编号。\n"
+        "5. 文件夹名称简洁清晰（2~6 个字），只输出 JSON，不要输出任何额外解释。"
     )
 
+    compact_lines = [
+        f"{idx} | {a['name']} | {a['id']}"
+        for idx, a in enumerate(apps_meta)
+    ]
     user_message = (
-        f"用户整理偏好：{user_prompt}\n\n"
-        f"待整理的 App 列表（共 {len(apps_meta)} 个）：\n"
-        f"{json.dumps(apps_meta, ensure_ascii=False)}"
+        f"用户画像与分类偏好：\n{user_prompt}\n\n"
+        f"待整理的 App 列表（共 {len(apps_meta)} 个，格式：编号 | 名称 | bundle_id）：\n"
+        + "\n".join(compact_lines)
     )
 
     headers = {"Content-Type": "application/json"}
@@ -190,14 +193,40 @@ def call_llm_for_plan(
             {"role": "user", "content": user_message},
         ],
         "temperature": 0.2,
+        "stream": True,
     }
 
-    resp = requests.post(endpoint, headers=headers, json=payload, timeout=120)
+    resp = requests.post(endpoint, headers=headers, json=payload, timeout=(15, 180), stream=True)
     if resp.status_code >= 400:
         raise RuntimeError(f"AI 接口返回错误 ({resp.status_code}): {resp.text[:300]}")
 
-    data = resp.json()
-    content = data["choices"][0]["message"]["content"]
+    content_type = (resp.headers.get("content-type") or "").lower()
+    if "text/event-stream" in content_type or "stream" in content_type:
+        chunks: list[str] = []
+        for raw_line in resp.iter_lines(decode_unicode=True):
+            if not raw_line:
+                continue
+            line = raw_line.strip()
+            if not line.startswith("data:"):
+                continue
+            data_str = line[5:].strip()
+            if data_str == "[DONE]":
+                break
+            try:
+                evt = json.loads(data_str)
+                delta = evt["choices"][0].get("delta") or {}
+                piece = delta.get("content")
+                if piece:
+                    chunks.append(piece)
+            except Exception:
+                continue
+        content = "".join(chunks)
+    else:
+        data = resp.json()
+        content = data["choices"][0]["message"]["content"]
+
+    if not content.strip():
+        raise RuntimeError("AI 返回了空内容，请检查模型名称或稍后重试")
     return _parse_json_from_llm(content)
 
 
@@ -233,10 +262,24 @@ def build_ai_organized_layout(
         page1_max_apps=page1_max_apps,
     )
 
+    def _resolve_id(token: Any) -> str | None:
+        if isinstance(token, int) and 0 <= token < len(apps_meta):
+            return apps_meta[token]["id"]
+        if isinstance(token, str):
+            s = token.strip()
+            if s.isdigit():
+                idx = int(s)
+                if 0 <= idx < len(apps_meta):
+                    return apps_meta[idx]["id"]
+            if s in apps_by_id:
+                return s
+        return None
+
     used_ids: set[str] = set()
     page1: list[dict[str, Any]] = []
-    for aid in plan.get("page1", []):
-        if isinstance(aid, str) and aid in apps_by_id and aid not in used_ids:
+    for tok in plan.get("page1", []):
+        aid = _resolve_id(tok)
+        if aid and aid in apps_by_id and aid not in used_ids:
             if len(page1) < page1_max_apps:
                 page1.append(apps_by_id[aid])
                 used_ids.add(aid)
@@ -247,8 +290,9 @@ def build_ai_organized_layout(
             continue
         fname = str(f.get("name") or "未命名").strip()[:16]
         f_apps: list[dict[str, Any]] = []
-        for aid in f.get("apps", []):
-            if isinstance(aid, str) and aid in apps_by_id and aid not in used_ids:
+        for tok in f.get("apps", []):
+            aid = _resolve_id(tok)
+            if aid and aid in apps_by_id and aid not in used_ids:
                 f_apps.append(apps_by_id[aid])
                 used_ids.add(aid)
         if f_apps:
