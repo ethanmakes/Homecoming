@@ -41,6 +41,15 @@ homecoming organize --apply     # Auto-backup and apply layout to iPhone
 homecoming restore <file.plist> # Restore a previous backup
 ```
 
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+Unit tests cover layout validation, rule-based categorization, AI response parsing and zero-loss fallback logic, and run without a connected device.
+
 ## License
 
 MIT

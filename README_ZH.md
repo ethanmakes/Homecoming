@@ -53,6 +53,15 @@ homecoming organize --apply     # 自动备份并应用本地规则布局
 homecoming restore <file.plist> # 从指定备份恢复桌面布局
 ```
 
+## 开发与测试
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+单元测试覆盖布局安全校验、规则分类、AI 响应解析与零丢失兜底逻辑，不需要连接真机即可运行。
+
 ## 注意事项
 
 - 写入新布局时，默认不会保留主屏幕小组件（App 本体及内部数据完全不受影响，整理后可自行重新添加所需小组件）。
