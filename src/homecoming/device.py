@@ -155,22 +155,92 @@ async def restore_icon_state(plist_path: Path, udid: str | None = None) -> None:
         await sb.set_icon_state(state)
 
 
+def get_latest_pre_apply_backup(backup_dir: Path = DEFAULT_BACKUP_DIR) -> Path | None:
+    """Return the most recent pre_apply .plist backup for one-click undo."""
+    if not backup_dir.exists():
+        return None
+    files = sorted(
+        backup_dir.glob("icon_state_pre_apply_*.plist"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    return files[0] if files else None
+
+
+def _extract_bundle_ids(state: list[Any]) -> set[str]:
+    ids: set[str] = set()
+    for page in state:
+        if not isinstance(page, list):
+            continue
+        for item in page:
+            if is_folder(item):
+                for sub in item.get("iconLists", []):
+                    for a in sub:
+                        if is_app_icon(a):
+                            aid = a.get("bundleIdentifier") or a.get("displayIdentifier")
+                            if aid:
+                                ids.add(aid)
+            elif is_app_icon(item):
+                aid = item.get("bundleIdentifier") or item.get("displayIdentifier")
+                if aid:
+                    ids.add(aid)
+    return ids
+
+
 async def apply_icon_state(
     new_state: list[Any],
     udid: str | None = None,
     backup_dir: Path = DEFAULT_BACKUP_DIR,
     auto_backup: bool = True,
-) -> Path | None:
-    """Apply a new icon state to the device, automatically backing up the previous layout first."""
-    backup_path = None
+    verify_readback: bool = True,
+) -> dict[str, Any]:
+    """Apply a new icon state with pre-write backup, read-back verification, and auto-rollback."""
+    from homecoming.validator import validate_layout_plan
+
+    before_state = await get_icon_state(udid=udid)
+    validation = validate_layout_plan(before_state, new_state)
+    if not validation.valid:
+        raise ValueError("写入前安全校验未通过: " + "; ".join(validation.errors))
+
+    backup_path: Path | None = None
     if auto_backup:
         backup_path = await backup_icon_state(
             backup_dir=backup_dir, udid=udid, label="pre_apply"
         )
+
     lockdown = await _connect_lockdown(udid)
     async with SpringBoardServicesService(lockdown=lockdown) as sb:
         await sb.set_icon_state(new_state)
-    return backup_path
+
+    result: dict[str, Any] = {
+        "backupPath": backup_path,
+        "backupFilename": backup_path.name if backup_path else None,
+        "verified": False,
+        "adjusted": False,
+        "autoRolledBack": False,
+        "missingAfterWrite": [],
+    }
+
+    if verify_readback:
+        await asyncio.sleep(1.2)
+        after_state = await get_icon_state(udid=udid)
+        expected_ids = _extract_bundle_ids(new_state)
+        actual_ids = _extract_bundle_ids(after_state)
+        missing = sorted(expected_ids - actual_ids)
+        result["missingAfterWrite"] = missing
+
+        if missing and backup_path is not None:
+            # Auto-rollback if any expected app went missing after SpringBoard write
+            await restore_icon_state(backup_path, udid=udid)
+            result["autoRolledBack"] = True
+            raise RuntimeError(
+                f"写后回读发现 {len(missing)} 个 App 丢失，已自动回滚到写入前备份 ({backup_path.name})"
+            )
+
+        result["verified"] = True
+        result["adjusted"] = len(actual_ids) != len(expected_ids)
+
+    return result
 
 
 async def get_installed_apps(udid: str | None = None) -> dict[str, dict[str, Any]]:

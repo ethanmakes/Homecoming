@@ -60,9 +60,9 @@ def main() -> None:
         summary = summarize_layout(organized)
         print(f"Preview: {summary['totalApps']} apps -> {summary['totalPages']} pages, {summary['totalFolders']} folders")
         if args.apply:
-            backup = run_sync(apply_icon_state(organized, backup_dir=DEFAULT_BACKUP_DIR))
-            print(f"Auto-backup saved: {backup}")
-            print("Applied new layout to device.")
+            res = run_sync(apply_icon_state(organized, backup_dir=DEFAULT_BACKUP_DIR))
+            print(f"Auto-backup saved: {res['backupFilename']}")
+            print(f"Applied and read-back verified: {res['verified']} (adjusted={res['adjusted']})")
         else:
             print("Dry-run complete. Re-run with --apply to write to your iPhone.")
 
