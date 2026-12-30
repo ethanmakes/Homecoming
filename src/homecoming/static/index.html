@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="/logo.png" />
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0f1117;
       --panel: #171a23;
       --panel-border: rgba(255, 255, 255, 0.08);
@@ -19,14 +20,24 @@
       --success: #22c55e;
       --danger: #ef4444;
       --glass: rgba(255, 255, 255, 0.14);
+      --scrollbar-thumb: rgba(148, 163, 184, 0.28);
+      --scrollbar-thumb-hover: rgba(148, 163, 184, 0.5);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
-    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
     *::-webkit-scrollbar-track { background: transparent; }
-    *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
-    *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+    *::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+    *::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: content-box; }
+    *::-webkit-scrollbar-thumb:active { background: var(--scrollbar-thumb-hover); background-clip: content-box; }
     *::-webkit-scrollbar-corner { background: transparent; }
+    .pages-canvas::-webkit-scrollbar { height: 12px; }
+    .pages-canvas::-webkit-scrollbar-thumb { border-width: 4px; }
     .grid::-webkit-scrollbar { display: none; }
     .grid { scrollbar-width: none; }
 
@@ -79,7 +90,7 @@
 
     .pages-canvas {
       flex: 1; width: 100%; display: flex; align-items: center; gap: 20px;
-      overflow-x: auto; overflow-y: hidden; padding: 6px 12px 10px;
+      overflow-x: auto; overflow-y: hidden; padding: 6px 12px 10px; scrollbar-gutter: stable;
     }
     .iphone-frame {
       flex: 0 0 326px; height: 590px; border-radius: 42px; padding: 14px 14px 12px;
@@ -131,7 +142,7 @@
 
     .sidebar {
       background: var(--panel); border-left: 1px solid var(--panel-border);
-      padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; scrollbar-gutter: stable;
     }
     .card {
       background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border);
@@ -181,7 +192,7 @@
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
+    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; scrollbar-gutter: stable; }
     .backup-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); font-size: 11.5px;
@@ -211,7 +222,7 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .modal-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px;
-      overflow-y: auto; padding: 4px; max-height: 46vh;
+      overflow-y: auto; padding: 4px; max-height: 46vh; scrollbar-gutter: stable;
     }
     .diff-badge {
       padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
