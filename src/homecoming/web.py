@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import logging
 import threading
 import time
 from pathlib import Path
@@ -43,6 +44,8 @@ from homecoming.organizer import (
 )
 from homecoming.rules import get_rules_summary, save_user_rules
 from homecoming.validator import compute_layout_diff, validate_layout_plan
+
+logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -390,7 +393,8 @@ async def api_icon(bundle_id: str) -> Response:
         raise HTTPException(status_code=404, detail="Empty bundle id")
     try:
         png = await get_icon_png(bundle_id)
-    except Exception:
+    except Exception as exc:
+        logger.debug("读取图标失败 %s: %s", bundle_id, exc)
         png = None
     if not png:
         svg = (
@@ -439,8 +443,8 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
                 ns_img = NSImage.alloc().initWithContentsOfFile_(str(logo_path))
                 if ns_img:
                     NSApplication.sharedApplication().setApplicationIconImage_(ns_img)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("设置 macOS Dock 图标失败: %s", exc)
 
     time.sleep(0.5)
     webview.create_window(

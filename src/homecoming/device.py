@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import json
+import logging
 import plistlib
 import time
 from dataclasses import dataclass
@@ -16,6 +17,8 @@ from pymobiledevice3.lockdown import create_using_usbmux
 from pymobiledevice3.services.installation_proxy import InstallationProxyService
 from pymobiledevice3.services.springboard import SpringBoardServicesService
 
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_BACKUP_DIR = Path("backups")
 DEFAULT_ICON_CACHE_DIR = Path("data/icon_cache")
@@ -87,7 +90,8 @@ async def list_devices() -> list[DeviceInfo]:
                 connection_type="USB" if dev.is_usb else "Wi-Fi",
             )
             seen[dev.serial] = info
-        except Exception:
+        except Exception as exc:
+            logger.debug("跳过无法读取的设备 %s: %s", dev.serial, exc)
             continue
     return list(seen.values())
 

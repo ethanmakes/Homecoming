@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_CATALOG_CACHE = Path("data/itunes_catalog.json")
 
@@ -102,7 +105,8 @@ def load_catalog_cache(cache_path: Path = DEFAULT_CATALOG_CACHE) -> dict[str, di
     if cache_path.exists():
         try:
             return json.loads(cache_path.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
+            logger.warning("无法解析 iTunes 分类缓存 %s: %s", cache_path, exc)
             return {}
     return {}
 
@@ -146,7 +150,8 @@ def _batch_lookup(bundle_ids: list[str], country: str) -> dict[str, dict[str, An
                     "bestGenre": pick_best_genre(genres) or primary,
                     "hint": desc[:60],
                 }
-        except Exception:
+        except Exception as exc:
+            logger.debug("iTunes 分类批量查询失败: %s", exc)
             continue
     return found
 

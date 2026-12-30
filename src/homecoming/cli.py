@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import logging
+import os
 from pathlib import Path
 
 from homecoming.device import (
@@ -19,6 +21,10 @@ from homecoming.web import launch_gui
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=os.getenv("HOMECOMING_LOG_LEVEL", "WARNING").upper(),
+        format="%(levelname)s %(name)s: %(message)s",
+    )
     parser = argparse.ArgumentParser(
         prog="homecoming",
         description="Open-source iOS Home Screen organizer over USB.",

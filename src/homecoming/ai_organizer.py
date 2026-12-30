@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -14,6 +15,8 @@ import requests
 
 from homecoming.device import is_app_icon, is_folder, is_widget
 from homecoming.organizer import extract_all_items, get_app_id, make_folder
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_AI_CONFIG_PATH = Path("data/ai_config.json")
 
@@ -80,8 +83,8 @@ def load_ai_config(config_path: Path = DEFAULT_AI_CONFIG_PATH) -> AIConfig:
                 cfg.page1_max_apps = int(raw["page1_max_apps"])
             if "keep_widgets" in raw:
                 cfg.keep_widgets = bool(raw["keep_widgets"])
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("无法解析 AI 配置文件 %s，已回退默认配置: %s", config_path, exc)
     return cfg
 
 
