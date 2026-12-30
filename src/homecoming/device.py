@@ -6,6 +6,7 @@ import asyncio
 import datetime
 import json
 import plistlib
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,8 @@ from pymobiledevice3.services.springboard import SpringBoardServicesService
 
 DEFAULT_BACKUP_DIR = Path("backups")
 DEFAULT_ICON_CACHE_DIR = Path("data/icon_cache")
+READBACK_POLL_INTERVAL_SECONDS = 0.5
+READBACK_TIMEOUT_SECONDS = 6.0
 
 
 @dataclass
@@ -246,11 +249,17 @@ async def apply_icon_state(
     }
 
     if verify_readback:
-        await asyncio.sleep(1.2)
-        after_state = await get_icon_state(udid=udid)
         expected_ids = _extract_bundle_ids(new_state)
-        actual_ids = _extract_bundle_ids(after_state)
-        missing = sorted(expected_ids - actual_ids)
+        actual_ids: set[str] = set()
+        missing: list[str] = []
+        deadline = time.monotonic() + READBACK_TIMEOUT_SECONDS
+        while True:
+            await asyncio.sleep(READBACK_POLL_INTERVAL_SECONDS)
+            after_state = await get_icon_state(udid=udid)
+            actual_ids = _extract_bundle_ids(after_state)
+            missing = sorted(expected_ids - actual_ids)
+            if not missing or time.monotonic() >= deadline:
+                break
         result["missingAfterWrite"] = missing
 
         if missing:
