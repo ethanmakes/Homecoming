@@ -52,6 +52,12 @@ _session_cache: dict[str, Any] = {
 }
 
 
+def _set_current_state(state: list[Any]) -> None:
+    """Store the latest device state and drop any preview derived from an older one."""
+    _session_cache["current_state"] = state
+    _session_cache["preview_state"] = None
+
+
 class OrganizeRequest(BaseModel):
     keep_dock: bool = True
     page1_max_apps: int = 0
@@ -161,7 +167,7 @@ async def api_state() -> dict[str, Any]:
         state = await get_icon_state()
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"无法读取设备桌面: {e}") from e
-    _session_cache["current_state"] = state
+    _set_current_state(state)
     return {
         "summary": summarize_layout(state),
         "hasUndoWrite": get_latest_pre_apply_backup(DEFAULT_BACKUP_DIR) is not None,
@@ -216,7 +222,7 @@ async def api_ai_preview(req: AIOrganizeRequest) -> dict[str, Any]:
     if current is None:
         try:
             current = await get_icon_state()
-            _session_cache["current_state"] = current
+            _set_current_state(current)
         except Exception as e:
             raise HTTPException(status_code=503, detail=f"请先连接设备: {e}") from e
 
@@ -257,7 +263,7 @@ async def api_preview(req: OrganizeRequest) -> dict[str, Any]:
     if current is None:
         try:
             current = await get_icon_state()
-            _session_cache["current_state"] = current
+            _set_current_state(current)
         except Exception as e:
             raise HTTPException(status_code=503, detail=f"请先连接设备: {e}") from e
 
@@ -307,7 +313,7 @@ async def api_apply() -> dict[str, Any]:
             auto_backup=True,
             verify_readback=True,
         )
-        _session_cache["current_state"] = await get_icon_state()
+        _set_current_state(await get_icon_state())
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"应用布局失败: {e}") from e
 
@@ -329,7 +335,7 @@ async def api_undo_last_write() -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="暂无可撤销的写入记录")
     try:
         await restore_icon_state(latest)
-        _session_cache["current_state"] = await get_icon_state()
+        _set_current_state(await get_icon_state())
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"撤销写入失败: {e}") from e
     return {
@@ -346,7 +352,7 @@ async def api_restore(req: RestoreRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="找不到指定的备份文件")
     try:
         await restore_icon_state(target)
-        _session_cache["current_state"] = await get_icon_state()
+        _set_current_state(await get_icon_state())
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"恢复备份失败: {e}") from e
 
