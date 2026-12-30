@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -145,6 +146,32 @@ def _parse_json_from_llm(content: str) -> dict[str, Any]:
     return parsed
 
 
+def _post_with_retry(
+    endpoint: str,
+    headers: dict[str, str],
+    payload: dict[str, Any],
+    *,
+    max_attempts: int = 3,
+    timeout: tuple[int, int] = (15, 180),
+) -> requests.Response:
+    """POST to the chat endpoint, retrying transient network errors and 429/5xx responses."""
+    retryable = {429, 500, 502, 503, 504}
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        try:
+            resp = requests.post(endpoint, headers=headers, json=payload, timeout=timeout, stream=True)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            last_exc = exc
+        else:
+            if resp.status_code not in retryable or attempt == max_attempts - 1:
+                return resp
+            resp.close()
+            last_exc = None
+        if attempt < max_attempts - 1:
+            time.sleep(2**attempt)
+    raise RuntimeError(f"AI 接口请求失败: {last_exc}")
+
+
 def call_llm_for_plan(
     apps_meta: list[dict[str, str]],
     cfg: AIConfig,
@@ -225,10 +252,11 @@ def call_llm_for_plan(
         "enable_thinking": False,
         "response_format": {"type": "json_object"},
     }
-    resp = requests.post(endpoint, headers=headers, json=enhanced_payload, timeout=(15, 180), stream=True)
-    if resp.status_code == 400:
+    resp = _post_with_retry(endpoint, headers, enhanced_payload)
+    if resp.status_code in (400, 422):
+        # Some gateways reject unknown fields (422) or unsupported options (400)
         resp.close()
-        resp = requests.post(endpoint, headers=headers, json=base_payload, timeout=(15, 180), stream=True)
+        resp = _post_with_retry(endpoint, headers, base_payload)
     if resp.status_code >= 400:
         err_text = resp.content.decode("utf-8", errors="replace")[:300]
         raise RuntimeError(f"AI 接口返回错误 ({resp.status_code}): {err_text}")
