@@ -267,6 +267,17 @@
     .diff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .diff-arrow { flex: 0 1 58%; min-width: 0; color: var(--muted); font-size: 11.5px; text-align: right;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .backup-banner {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a;
+    }
+    .backup-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .preview-btn {
+      flex-shrink: 0; padding: 3px 8px; border-radius: 6px; border: none;
+      background: rgba(59,130,246,0.18); color: #bfdbfe; font-size: 11px; cursor: pointer;
+    }
+    .preview-btn:hover { background: rgba(59,130,246,0.32); }
   </style>
 </head>
 <body>
@@ -299,6 +310,11 @@
           <button id="btnUndoEdit" class="btn btn-sm btn-ghost" disabled onclick="undoEdit()">撤销 (⌘Z)</button>
           <button id="btnExport" class="btn btn-sm btn-ghost" onclick="exportLayout()">导出 JSON</button>
         </div>
+      </div>
+
+      <div id="backupBanner" class="backup-banner" style="display:none;">
+        <span id="backupBannerText"></span>
+        <button class="btn btn-sm btn-ghost" onclick="exitBackupPreview()">返回当前桌面</button>
       </div>
 
       <div id="pagesCanvas" class="pages-canvas"></div>
@@ -410,6 +426,8 @@
   <script>
     let currentSummary = null;
     let previewSummary = null;
+    let backupPreviewSummary = null;
+    let backupPreviewName = '';
     let activeMode = 'current';
     let undoStack = [];
     let dragPayload = null;
@@ -570,7 +588,17 @@
       document.getElementById('btnModeCurrent').classList.toggle('active', mode === 'current');
       document.getElementById('btnModePreview').classList.toggle('active', mode === 'preview');
       document.getElementById('btnAddPage').style.display = mode === 'preview' ? 'inline-block' : 'none';
+      document.getElementById('backupBanner').style.display = 'none';
       render();
+    }
+
+    function clearPreviewState() {
+      previewSummary = null;
+      undoStack = [];
+      document.getElementById('btnModePreview').disabled = true;
+      document.getElementById('btnApply').disabled = true;
+      document.getElementById('btnUndoEdit').disabled = true;
+      if (activeMode === 'preview') setMode('current');
     }
 
     function forkCurrentToPreview() {
@@ -635,7 +663,8 @@
     }
 
     function render() {
-      const summary = activeMode === 'preview' ? previewSummary : currentSummary;
+      const summary = activeMode === 'preview' ? previewSummary
+        : activeMode === 'backup' ? backupPreviewSummary : currentSummary;
       if (!summary) return;
 
       document.getElementById('statApps').textContent = summary.totalApps;
@@ -919,6 +948,36 @@
       activeFolderCtx = null;
     }
 
+    async function previewBackup(filename) {
+      try {
+        const res = await fetch('/api/backups/preview?filename=' + encodeURIComponent(filename));
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || '预览备份失败'); return; }
+        backupPreviewSummary = data.summary;
+        backupPreviewName = data.filename;
+        activeMode = 'backup';
+        document.getElementById('btnModeCurrent').classList.remove('active');
+        document.getElementById('btnModePreview').classList.remove('active');
+        document.getElementById('btnAddPage').style.display = 'none';
+        document.getElementById('btnApply').disabled = true;
+        document.getElementById('backupBannerText').textContent =
+          `正在预览备份：${data.filename}（${(data.modified || '').replace('T', ' ')}，只读）`;
+        document.getElementById('backupBanner').style.display = 'flex';
+        render();
+        showToast('正在以只读方式预览历史备份布局');
+      } catch (e) {
+        showToast('预览备份失败: ' + e.message);
+      }
+    }
+
+    function exitBackupPreview() {
+      backupPreviewSummary = null;
+      backupPreviewName = '';
+      setMode('current');
+      document.getElementById('btnApply').disabled = !previewSummary;
+      showToast('已返回当前手机桌面');
+    }
+
     function renderBackups(backups) {
       const box = document.getElementById('backupList');
       if (!backups || backups.length === 0) {
@@ -932,10 +991,16 @@
         const name = document.createElement('div');
         name.className = 'backup-name'; name.title = b.filename;
         name.textContent = `${b.modified.replace('T', ' ')}`;
+        const actions = document.createElement('div');
+        actions.className = 'backup-actions';
+        const previewBtn = document.createElement('button');
+        previewBtn.className = 'preview-btn'; previewBtn.textContent = '预览';
+        previewBtn.onclick = () => previewBackup(b.filename);
         const btn = document.createElement('button');
         btn.className = 'restore-btn'; btn.textContent = '恢复';
         btn.onclick = () => restoreBackup(b.filename);
-        row.appendChild(name); row.appendChild(btn);
+        actions.appendChild(previewBtn); actions.appendChild(btn);
+        row.appendChild(name); row.appendChild(actions);
         box.appendChild(row);
       }
     }
@@ -1046,6 +1111,7 @@
         renderBackups(data.backups);
         document.getElementById('btnUndoWrite').disabled = !data.hasUndoWrite;
         currentSummary = data.summary;
+        clearPreviewState();
         setMode('current');
         showToast(data.verified ? '✅ 写入成功且回读校验通过！拔线即可自由拖动' : '写入完成', 5000);
       } finally {
@@ -1060,6 +1126,7 @@
       const data = await res.json();
       if (!res.ok) { showToast(data.detail || '撤销失败'); return; }
       currentSummary = data.summary;
+      clearPreviewState();
       setMode('current');
       showToast(`已撤销上次写入（恢复自 ${data.restoredFrom}）`);
     }
@@ -1111,6 +1178,7 @@
       const data = await res.json();
       currentSummary = data.summary;
       if (data.backups) renderBackups(data.backups);
+      clearPreviewState();
       setMode('current');
       showToast('已恢复到备份时的桌面布局！');
     }

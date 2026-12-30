@@ -208,6 +208,24 @@ async def api_backups() -> dict[str, Any]:
     }
 
 
+@app.get("/api/backups/preview")
+async def api_backup_preview(filename: str) -> dict[str, Any]:
+    target = (DEFAULT_BACKUP_DIR / filename).resolve()
+    if not target.exists() or target.parent != DEFAULT_BACKUP_DIR.resolve():
+        raise HTTPException(status_code=404, detail="找不到指定的备份文件")
+    try:
+        state = load_plist_state(target)
+        validate_backup_state(state)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"备份文件无效: {e}") from e
+    stat = target.stat()
+    return {
+        "filename": target.name,
+        "modified": datetime.datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
+        "summary": summarize_layout(state),
+    }
+
+
 @app.post("/api/backup")
 async def api_backup() -> dict[str, Any]:
     try:
