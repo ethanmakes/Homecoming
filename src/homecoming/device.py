@@ -229,12 +229,17 @@ async def apply_icon_state(
         missing = sorted(expected_ids - actual_ids)
         result["missingAfterWrite"] = missing
 
-        if missing and backup_path is not None:
-            # Auto-rollback if any expected app went missing after SpringBoard write
-            await restore_icon_state(backup_path, udid=udid)
-            result["autoRolledBack"] = True
+        if missing:
+            # Never report success when apps disappeared after the SpringBoard write
+            if backup_path is not None:
+                # Auto-rollback if any expected app went missing after SpringBoard write
+                await restore_icon_state(backup_path, udid=udid)
+                result["autoRolledBack"] = True
+                raise RuntimeError(
+                    f"写后回读发现 {len(missing)} 个 App 丢失，已自动回滚到写入前备份 ({backup_path.name})"
+                )
             raise RuntimeError(
-                f"写后回读发现 {len(missing)} 个 App 丢失，已自动回滚到写入前备份 ({backup_path.name})"
+                f"写后回读发现 {len(missing)} 个 App 丢失，且未生成写入前备份，请手动恢复桌面"
             )
 
         result["verified"] = True
