@@ -21,6 +21,8 @@ venv/
 .vscode/
 .idea/
 
+.workbuddy-ai/
+
 # Local & personal device data (never commit user device info or layouts)
 backups/
 data/
