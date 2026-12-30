@@ -30,7 +30,9 @@ from homecoming.device import (
     get_latest_pre_apply_backup,
     list_backups,
     list_devices,
+    load_plist_state,
     restore_icon_state,
+    validate_backup_state,
 )
 from homecoming.organizer import (
     build_organized_layout,
@@ -351,6 +353,12 @@ async def api_restore(req: RestoreRequest) -> dict[str, Any]:
     if not target.exists() or target.parent != DEFAULT_BACKUP_DIR.resolve():
         raise HTTPException(status_code=404, detail="找不到指定的备份文件")
     try:
+        validate_backup_state(load_plist_state(target))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"备份文件无效: {e}") from e
+    try:
+        # Keep a safety copy of the current layout so a restore can itself be undone
+        await backup_icon_state(backup_dir=DEFAULT_BACKUP_DIR, label="pre_restore")
         await restore_icon_state(target)
         _set_current_state(await get_icon_state())
     except Exception as e:
@@ -359,6 +367,7 @@ async def api_restore(req: RestoreRequest) -> dict[str, Any]:
     return {
         "ok": True,
         "summary": summarize_layout(_session_cache["current_state"]),
+        "backups": list_backups(DEFAULT_BACKUP_DIR),
     }
 
 

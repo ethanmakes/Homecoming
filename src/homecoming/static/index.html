@@ -1033,6 +1033,7 @@
       if (!res.ok) { const err = await res.json(); showToast(err.detail || '恢复失败'); return; }
       const data = await res.json();
       currentSummary = data.summary;
+      if (data.backups) renderBackups(data.backups);
       setMode('current');
       showToast('已恢复到备份时的桌面布局！');
     }

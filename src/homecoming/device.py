@@ -147,9 +147,28 @@ def load_plist_state(plist_path: Path) -> list[Any]:
         return plistlib.load(f)
 
 
+def validate_backup_state(state: Any) -> None:
+    """Raise ValueError if a loaded plist does not look like a SpringBoard icon state."""
+    if not isinstance(state, list) or not state:
+        raise ValueError("备份文件不是有效的桌面布局（顶层应为非空数组）")
+    if not isinstance(state[0], list):
+        raise ValueError("备份文件缺少 Dock 栏数据")
+    for idx, page in enumerate(state):
+        if not isinstance(page, list):
+            raise ValueError(f"备份文件第 {idx} 页格式异常")
+        for item in page:
+            if not isinstance(item, dict):
+                raise ValueError(f"备份文件第 {idx} 页包含非法条目")
+            if is_folder(item):
+                for sub in item.get("iconLists", []):
+                    if not isinstance(sub, list):
+                        raise ValueError(f"备份文件第 {idx} 页的文件夹结构异常")
+
+
 async def restore_icon_state(plist_path: Path, udid: str | None = None) -> None:
     """Restore a previously backed-up lossless .plist icon state to the device."""
     state = load_plist_state(plist_path)
+    validate_backup_state(state)
     lockdown = await _connect_lockdown(udid)
     async with SpringBoardServicesService(lockdown=lockdown) as sb:
         await sb.set_icon_state(state)
