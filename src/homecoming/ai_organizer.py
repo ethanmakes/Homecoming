@@ -151,6 +151,7 @@ def call_llm_for_plan(
     *,
     user_prompt: str = DEFAULT_USER_PROMPT,
     page1_max_apps: int = 0,
+    existing_folders: list[str] | None = None,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible endpoint using compact numeric indices and SSE streaming."""
     base = cfg.base_url.strip().rstrip("/")
@@ -167,6 +168,13 @@ def call_llm_for_plan(
         )
     )
 
+    folder_hint = ""
+    if existing_folders:
+        folder_hint = (
+            f"6. 用户已有以下常用文件夹：{', '.join(existing_folders)}。"
+            "请优先把新 App 归入最匹配的已有文件夹名中，仅在都不合适时才新建文件夹。\n"
+        )
+
     system_prompt = (
         "你是一个严谨的 iOS 桌面信息架构师。你会收到带数字编号（0 开始）的 App 列表以及用户的画像与分类原则。\n"
         "请严格返回一个合法的 JSON 对象，只使用数字编号（整数）代表 App，格式如下：\n"
@@ -178,19 +186,21 @@ def call_llm_for_plan(
         "}\n"
         "严格约束：\n"
         f"{page1_rule}"
-        "2. 严格依据每个 App 的真实功能（结合名称与 bundle id）及用户分类原则归类，禁止按地区/国籍臆测。\n"
+        "2. 严格依据每个 App 的真实功能（结合名称、bundle id 与 App Store 官方分类）及用户分类原则归类，禁止按地区/国籍臆测。\n"
         "3. 同类强功能域放一起（例如社交通讯、影音流媒体、效率工具、金融支付、出行导航等各自成组），避免把几十个 App 塞进「其他」。\n"
         f"4. 编号 0 到 {len(apps_meta) - 1} 中的每一个整数必须且只能出现一次，不要遗漏或编造编号。\n"
-        "5. 文件夹名称简洁清晰（2~6 个字），只输出 JSON，不要输出任何额外解释。"
+        "5. 文件夹名称简洁清晰（2~6 个字），只输出 JSON，不要输出任何额外解释。\n"
+        f"{folder_hint}"
     )
 
-    compact_lines = [
-        f"{idx} | {a['name']} | {a['id']}"
-        for idx, a in enumerate(apps_meta)
-    ]
+    compact_lines = []
+    for idx, a in enumerate(apps_meta):
+        genre_part = f" | {a['genre']}" if a.get("genre") else ""
+        compact_lines.append(f"{idx} | {a['name']} | {a['id']}{genre_part}")
+
     user_message = (
         f"用户画像与分类偏好：\n{user_prompt}\n\n"
-        f"待整理的 App 列表（共 {len(apps_meta)} 个，格式：编号 | 名称 | bundle_id）：\n"
+        f"待整理的 App 列表（共 {len(apps_meta)} 个，格式：编号 | 名称 | bundle_id | 官方分类）：\n"
         + "\n".join(compact_lines)
     )
 
@@ -264,8 +274,13 @@ def build_ai_organized_layout(
     keep_dock: bool = True,
     page1_max_apps: int = 0,
     keep_widgets: bool = False,
+    use_itunes_lookup: bool = True,
+    use_saved_rules: bool = False,
 ) -> tuple[list[Any], dict[str, Any]]:
     """Use AI to organize the layout while guaranteeing zero lost or hallucinated apps."""
+    from homecoming.catalog import lookup_app_genres
+    from homecoming.rules import load_user_rules
+
     dock_apps, other_apps, widgets = extract_all_items(current_state)
     if not keep_dock:
         other_apps = dock_apps + other_apps
@@ -280,49 +295,86 @@ def build_ai_organized_layout(
         else:
             anon_apps.append(app)
 
-    apps_meta = _extract_apps_for_ai(current_state, keep_dock=keep_dock)
-    plan = call_llm_for_plan(
-        apps_meta,
-        cfg,
-        user_prompt=user_prompt,
-        page1_max_apps=page1_max_apps,
-    )
-
-    def _resolve_id(token: Any) -> str | None:
-        if isinstance(token, int) and 0 <= token < len(apps_meta):
-            return apps_meta[token]["id"]
-        if isinstance(token, str):
-            s = token.strip()
-            if s.isdigit():
-                idx = int(s)
-                if 0 <= idx < len(apps_meta):
-                    return apps_meta[idx]["id"]
-            if s in apps_by_id:
-                return s
-        return None
+    saved_rules = load_user_rules() if use_saved_rules else None
+    saved_map: dict[str, str] = (saved_rules or {}).get("bundleToFolder", {})
+    saved_order: list[str] = (saved_rules or {}).get("folderOrder", [])
+    saved_page1: list[str] = (saved_rules or {}).get("page1Pinned", [])
 
     used_ids: set[str] = set()
     page1: list[dict[str, Any]] = []
-    for tok in plan.get("page1", []):
-        aid = _resolve_id(tok)
-        if aid and aid in apps_by_id and aid not in used_ids:
-            if len(page1) < page1_max_apps:
+    folder_buckets: dict[str, list[dict[str, Any]]] = {fn: [] for fn in saved_order}
+
+    if saved_rules:
+        for aid in saved_page1:
+            if aid in apps_by_id and aid not in used_ids:
                 page1.append(apps_by_id[aid])
                 used_ids.add(aid)
+        for aid, fname in saved_map.items():
+            if aid in apps_by_id and aid not in used_ids:
+                folder_buckets.setdefault(fname, []).append(apps_by_id[aid])
+                used_ids.add(aid)
 
-    folders: list[dict[str, Any]] = []
-    for f in plan.get("folders", []):
-        if not isinstance(f, dict):
-            continue
-        fname = str(f.get("name") or f.get("folder") or "未命名").strip()[:16]
-        f_apps: list[dict[str, Any]] = []
-        for tok in f.get("apps", []):
+    # Only send unassigned apps to the LLM
+    all_apps_meta = _extract_apps_for_ai(current_state, keep_dock=keep_dock)
+    apps_meta = [a for a in all_apps_meta if a["id"] not in used_ids]
+
+    itunes_enriched = 0
+    if use_itunes_lookup and apps_meta:
+        cache = lookup_app_genres([a["id"] for a in apps_meta])
+        for a in apps_meta:
+            info = cache.get(a["id"])
+            if info and info.get("bestGenre"):
+                a["genre"] = info["bestGenre"]
+                itunes_enriched += 1
+
+    ai_assigned = 0
+    if apps_meta:
+        remaining_p1 = max(0, page1_max_apps - len(page1))
+        plan = call_llm_for_plan(
+            apps_meta,
+            cfg,
+            user_prompt=user_prompt,
+            page1_max_apps=remaining_p1,
+            existing_folders=list(folder_buckets.keys()) if folder_buckets else None,
+        )
+
+        def _resolve_id(token: Any) -> str | None:
+            if isinstance(token, int) and 0 <= token < len(apps_meta):
+                return apps_meta[token]["id"]
+            if isinstance(token, str):
+                s = token.strip()
+                if s.isdigit():
+                    idx = int(s)
+                    if 0 <= idx < len(apps_meta):
+                        return apps_meta[idx]["id"]
+                if s in apps_by_id:
+                    return s
+            return None
+
+        for tok in plan.get("page1", []):
             aid = _resolve_id(tok)
             if aid and aid in apps_by_id and aid not in used_ids:
-                f_apps.append(apps_by_id[aid])
-                used_ids.add(aid)
-        if f_apps:
-            folders.append(make_folder(fname, f_apps))
+                if len(page1) < page1_max_apps:
+                    page1.append(apps_by_id[aid])
+                    used_ids.add(aid)
+                    ai_assigned += 1
+
+        for f in plan.get("folders", []):
+            if not isinstance(f, dict):
+                continue
+            fname = str(f.get("name") or f.get("folder") or "未命名").strip()[:16]
+            for tok in f.get("apps", []):
+                aid = _resolve_id(tok)
+                if aid and aid in apps_by_id and aid not in used_ids:
+                    folder_buckets.setdefault(fname, []).append(apps_by_id[aid])
+                    used_ids.add(aid)
+                    ai_assigned += 1
+
+    folders: list[dict[str, Any]] = [
+        make_folder(fname, f_apps)
+        for fname, f_apps in folder_buckets.items()
+        if f_apps
+    ]
 
     # Safety guard: rescue any apps omitted by the LLM so zero apps are ever dropped
     missed = [app for aid, app in apps_by_id.items() if aid not in used_ids] + anon_apps
@@ -339,7 +391,9 @@ def build_ai_organized_layout(
         new_state.append(widgets)
 
     meta = {
-        "aiAssigned": len(used_ids),
+        "aiAssigned": ai_assigned,
+        "rulesMatched": len(used_ids) - ai_assigned,
+        "itunesEnriched": itunes_enriched,
         "rescuedMissed": len(missed),
         "folderCount": len(folders),
     }

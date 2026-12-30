@@ -269,47 +269,81 @@ def build_organized_layout(
     keep_dock: bool = True,
     page1_max_apps: int = 16,
     keep_widgets: bool = False,
+    use_itunes_lookup: bool = True,
+    use_saved_rules: bool = False,
 ) -> list[Any]:
-    """Build a clean organized SpringBoard layout from the device's current state.
+    """Build a clean organized SpringBoard layout from the device's current state."""
+    from homecoming.catalog import lookup_app_genres, map_genre_to_category
+    from homecoming.rules import load_user_rules
 
-    - Dock: preserved as-is when keep_dock=True.
-    - Page 1: high-frequency priority apps (up to page1_max_apps).
-    - Page 2+: categorized folders (3x3 subpages inside each folder).
-    """
     dock_apps, other_apps, widgets = extract_all_items(current_state)
 
     if not keep_dock:
         other_apps = dock_apps + other_apps
         dock_apps = []
 
-    # Map apps by bundle ID for fast Page 1 priority picking
     by_id: dict[str, dict[str, Any]] = {}
     for app in other_apps:
         aid = get_app_id(app)
         if aid:
             by_id[aid] = app
 
+    saved_rules = load_user_rules() if use_saved_rules else None
+    saved_map: dict[str, str] = (saved_rules or {}).get("bundleToFolder", {})
+    saved_order: list[str] = (saved_rules or {}).get("folderOrder", [])
+    saved_page1: list[str] = (saved_rules or {}).get("page1Pinned", [])
+
     page1: list[Any] = []
     picked_ids: set[str] = set()
-    for priority_id in PAGE1_PRIORITY_BUNDLES:
-        if len(page1) >= page1_max_apps:
-            break
-        if priority_id in by_id:
-            page1.append(by_id[priority_id])
-            picked_ids.add(priority_id)
 
-    # Categorize all remaining apps
-    buckets: dict[str, list[dict[str, Any]]] = {rule.name: [] for rule in CATEGORY_RULES}
-    buckets["其他应用"] = []
+    if saved_rules and saved_page1:
+        for pid in saved_page1:
+            if pid in by_id and pid not in picked_ids:
+                page1.append(by_id[pid])
+                picked_ids.add(pid)
+    else:
+        for priority_id in PAGE1_PRIORITY_BUNDLES:
+            if len(page1) >= page1_max_apps:
+                break
+            if priority_id in by_id:
+                page1.append(by_id[priority_id])
+                picked_ids.add(priority_id)
+
+    # Pre-fetch App Store genres for unknown apps when enabled
+    catalog_cache: dict[str, dict[str, Any]] = {}
+    if use_itunes_lookup:
+        unknown_ids = [
+            get_app_id(a)
+            for a in other_apps
+            if get_app_id(a)
+            and get_app_id(a) not in picked_ids
+            and get_app_id(a) not in saved_map
+            and categorize_app(a) == "其他应用"
+        ]
+        if unknown_ids:
+            catalog_cache = lookup_app_genres(unknown_ids)
+
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    for fname in saved_order:
+        buckets.setdefault(fname, [])
+    for rule in CATEGORY_RULES:
+        buckets.setdefault(rule.name, [])
+    buckets.setdefault("其他应用", [])
 
     for app in other_apps:
         aid = get_app_id(app)
         if aid and aid in picked_ids:
             continue
-        cat = categorize_app(app)
+        if aid and aid in saved_map:
+            cat = saved_map[aid]
+        else:
+            cat = categorize_app(app)
+            if cat == "其他应用" and aid in catalog_cache:
+                mapped = map_genre_to_category(catalog_cache[aid].get("genres", []))
+                if mapped:
+                    cat = mapped
         buckets.setdefault(cat, []).append(app)
 
-    # Sort apps within each folder by displayName for easy scanning
     folders: list[dict[str, Any]] = []
     for cat_name, cat_apps in buckets.items():
         if not cat_apps:
@@ -317,12 +351,10 @@ def build_organized_layout(
         cat_apps.sort(key=lambda a: (a.get("displayName") or "").lower())
         folders.append(make_folder(cat_name, cat_apps))
 
-    # Build pages: Page 1 = essentials (plus folders if page1 has room? keep Page 2 dedicated to folders!)
     new_state: list[Any] = [dock_apps]
     if page1:
         new_state.append(page1)
 
-    # Pack folders cleanly onto Page 2+ (max 20 items per page)
     if folders:
         for i in range(0, len(folders), 20):
             new_state.append(folders[i : i + 20])
