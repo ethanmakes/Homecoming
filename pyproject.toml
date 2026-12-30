@@ -20,6 +20,13 @@ dependencies = [
 [project.scripts]
 homecoming = "homecoming.cli:main"
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
