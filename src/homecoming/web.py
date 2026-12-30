@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import datetime
+import json
 import logging
 import socket
 import threading
@@ -49,6 +51,7 @@ from homecoming.validator import compute_layout_diff, validate_layout_plan
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
+EXPORT_DIR = Path("exports")
 
 app = FastAPI(title="Homecoming")
 
@@ -94,6 +97,22 @@ class UpdatePreviewRequest(BaseModel):
 
 class SaveRulesRequest(BaseModel):
     source: str = "preview"  # "preview" or "current"
+
+
+class ExportRequest(BaseModel):
+    source: str = "current"  # "current" or "preview"
+
+
+async def _require_current_state() -> list[Any]:
+    """Return cached device state, fetching it from the device if needed."""
+    current = _session_cache.get("current_state")
+    if current is None:
+        try:
+            current = await get_icon_state()
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"请先连接设备: {e}") from e
+        _set_current_state(current)
+    return current
 
 
 def _rebuild_plist_from_summary(
@@ -296,6 +315,30 @@ async def api_preview_update(req: UpdatePreviewRequest) -> dict[str, Any]:
     _session_cache["preview_state"] = rebuilt
     validation = validate_layout_plan(current, rebuilt).to_dict()
     return {"summary": summarize_layout(rebuilt), "validation": validation}
+
+
+@app.post("/api/export")
+async def api_export(req: ExportRequest) -> dict[str, Any]:
+    if req.source == "preview":
+        state = _session_cache.get("preview_state")
+        if state is None:
+            raise HTTPException(status_code=400, detail="请先生成整理预览再导出")
+    else:
+        state = await _require_current_state()
+
+    now = datetime.datetime.now()
+    filename = f"homecoming_layout_{req.source}_{now.strftime('%Y%m%d_%H%M%S')}.json"
+    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    path = EXPORT_DIR / filename
+    payload = {
+        "app": "Homecoming",
+        "version": 1,
+        "source": req.source,
+        "exportedAt": now.isoformat(timespec="seconds"),
+        "summary": summarize_layout(state),
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "filename": filename, "path": str(path.resolve())}
 
 
 @app.get("/api/diff")

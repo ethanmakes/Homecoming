@@ -297,6 +297,7 @@
           <button id="btnEditCurrent" class="btn btn-sm btn-ghost" onclick="forkCurrentToPreview()">手动编辑当前桌面</button>
           <button id="btnAddPage" class="btn btn-sm btn-ghost" style="display:none;" onclick="addEmptyPage()">+ 加一页</button>
           <button id="btnUndoEdit" class="btn btn-sm btn-ghost" disabled onclick="undoEdit()">撤销 (⌘Z)</button>
+          <button id="btnExport" class="btn btn-sm btn-ghost" onclick="exportLayout()">导出 JSON</button>
         </div>
       </div>
 
@@ -1061,6 +1062,21 @@
       currentSummary = data.summary;
       setMode('current');
       showToast(`已撤销上次写入（恢复自 ${data.restoredFrom}）`);
+    }
+
+    async function exportLayout() {
+      const source = activeMode === 'preview' && previewSummary ? 'preview' : 'current';
+      try {
+        const res = await fetch('/api/export', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source }),
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || '导出失败'); return; }
+        showToast(`已导出布局 JSON：${data.path}`, 6000);
+      } catch (e) {
+        showToast('导出失败: ' + e.message);
+      }
     }
 
     async function saveAsMyRules() {
