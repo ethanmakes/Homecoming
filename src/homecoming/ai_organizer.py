@@ -372,16 +372,17 @@ def build_ai_organized_layout(
                     used_ids.add(aid)
                     ai_assigned += 1
 
+    # Safety guard: rescue any apps omitted by the LLM so zero apps are ever dropped.
+    # Reuse an existing "未归类" folder if the model already created one to avoid duplicates.
+    missed = [app for aid, app in apps_by_id.items() if aid not in used_ids] + anon_apps
+    if missed:
+        folder_buckets.setdefault("未归类", []).extend(missed)
+
     folders: list[dict[str, Any]] = [
         make_folder(fname, f_apps)
         for fname, f_apps in folder_buckets.items()
         if f_apps
     ]
-
-    # Safety guard: rescue any apps omitted by the LLM so zero apps are ever dropped
-    missed = [app for aid, app in apps_by_id.items() if aid not in used_ids] + anon_apps
-    if missed:
-        folders.append(make_folder("未归类", missed))
 
     new_state: list[Any] = [dock_apps]
     if page1:
