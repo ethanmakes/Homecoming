@@ -24,6 +24,7 @@
       --scrollbar-thumb-hover: rgba(148, 163, 184, 0.5);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: rgba(59, 130, 246, 0.35); color: #fff; }
     * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
     *::-webkit-scrollbar { width: 10px; height: 10px; }
     *::-webkit-scrollbar-track { background: transparent; }
@@ -58,8 +59,9 @@
     .device-pill {
       display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
       background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border);
-      font-size: 12.5px; color: var(--muted);
+      font-size: 12.5px; color: var(--muted); max-width: 340px;
     }
+    #deviceText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .device-pill.connected { color: #dcfce7; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
     .device-pill.connected .status-dot { background: var(--success); }
@@ -84,6 +86,7 @@
       background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 550; transition: all 0.15s;
     }
     .mode-btn.active { background: var(--accent); color: #fff; }
+    .mode-btn:hover:not(:disabled):not(.active) { background: rgba(255,255,255,0.08); color: var(--text); }
     .mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .toolbar-right { display: flex; align-items: center; gap: 6px; }
     .edit-hint { font-size: 12px; color: var(--muted); }
@@ -106,11 +109,14 @@
     }
     .grid {
       flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
-      grid-auto-rows: 72px; gap: 6px 4px; overflow-y: auto; padding: 2px; align-content: start;
+      grid-auto-rows: 66px; gap: 4px 4px; overflow-y: auto; padding: 2px; align-content: start;
     }
     .app-cell {
       display: flex; flex-direction: column; align-items: center; gap: 4px;
-      cursor: grab; user-select: none; border-radius: 12px; padding: 2px; transition: transform 0.12s, background 0.12s;
+      cursor: pointer; user-select: none; border-radius: 12px; padding: 2px; transition: transform 0.12s, background 0.12s;
+    }
+    .app-cell[draggable="true"] { cursor: grab; }
+    .app-cell[draggable="true"]:active { cursor: grabbing; }
     }
     .app-cell:hover { background: rgba(255,255,255,0.06); }
     .app-cell.drag-target { background: rgba(59,130,246,0.28); transform: scale(1.06); }
@@ -158,7 +164,9 @@
     .preset-chip {
       padding: 4px 9px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
       background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid var(--panel-border);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
+    .preset-chip.active { background: rgba(139,92,246,0.28); border-color: rgba(139,92,246,0.6); color: #fff; }
     .preset-chip:hover { background: rgba(139,92,246,0.22); border-color: rgba(139,92,246,0.5); color: #fff; }
 
     .field { display: flex; flex-direction: column; gap: 4px; }
@@ -168,6 +176,11 @@
       border: 1px solid var(--panel-border); background: #0f1117; color: #f8fafc; font-family: inherit;
     }
     .field textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
+    .field input::placeholder, .field textarea::placeholder { color: #64748b; }
+    .field input:focus, .field textarea:focus, select:focus, #modalFolderName:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.18);
+    }
+    input[type="checkbox"] { accent-color: var(--ai); cursor: pointer; }
 
     .opt-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; }
     .opt-row input[type="number"] {
@@ -190,13 +203,19 @@
     .btn-ghost { background: rgba(255,255,255,0.07); color: #e2e8f0; }
     .btn-ghost:hover { background: rgba(255,255,255,0.12); }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:focus-visible, .mode-btn:focus-visible, .preset-chip:focus-visible, .restore-btn:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; scrollbar-gutter: stable; }
     .backup-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); font-size: 11.5px;
+      transition: background 0.15s;
     }
+    .backup-item:hover { background: rgba(255,255,255,0.07); }
     .backup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
     .restore-btn {
       flex-shrink: 0; padding: 3px 8px; border-radius: 6px; border: none;
@@ -205,19 +224,26 @@
     .restore-btn:hover { background: rgba(239,68,68,0.32); }
 
     .toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 18px; left: 50%; transform: translate(-50%, 8px);
       padding: 10px 18px; border-radius: 10px; font-size: 13px;
       background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; z-index: 99; max-width: 80vw;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); z-index: 99; max-width: 80vw;
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
     }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; z-index: 50;
     }
     .modal {
-      width: 490px; max-height: 78vh; background: #1c202c;
+      width: min(490px, calc(100vw - 32px)); max-height: 78vh; background: #1c202c;
       border: 1px solid rgba(255,255,255,0.12); border-radius: 20px;
       padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      animation: modalIn 0.16s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: none; }
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .modal-grid {
@@ -233,8 +259,14 @@
       max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
       padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.22); font-size: 12px;
     }
-    .diff-row { display: flex; justify-content: space-between; gap: 8px; color: #cbd5e1; }
-    .diff-arrow { color: var(--muted); font-size: 11.5px; text-align: right; }
+    .diff-row {
+      display: flex; justify-content: space-between; gap: 8px; color: #cbd5e1;
+      padding: 2px 4px; border-radius: 6px;
+    }
+    .diff-row:hover { background: rgba(255,255,255,0.04); }
+    .diff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .diff-arrow { flex: 0 1 58%; min-width: 0; color: var(--muted); font-size: 11.5px; text-align: right;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -284,10 +316,10 @@
       <div class="card">
         <h3>AI 智能整理（OpenAI 兼容）</h3>
         <div class="preset-row">
-          <button class="preset-chip" onclick="applyPreset('deepseek')">DeepSeek</button>
-          <button class="preset-chip" onclick="applyPreset('openai')">OpenAI</button>
-          <button class="preset-chip" onclick="applyPreset('gemini')">Gemini</button>
-          <button class="preset-chip" onclick="applyPreset('ollama')">Ollama 本地</button>
+          <button class="preset-chip" data-preset="deepseek" onclick="applyPreset('deepseek')">DeepSeek</button>
+          <button class="preset-chip" data-preset="openai" onclick="applyPreset('openai')">OpenAI</button>
+          <button class="preset-chip" data-preset="gemini" onclick="applyPreset('gemini')">Gemini</button>
+          <button class="preset-chip" data-preset="ollama" onclick="applyPreset('ollama')">Ollama 本地</button>
         </div>
         <div class="field">
           <label>API Base URL</label>
@@ -420,6 +452,7 @@
       if (cfg.page1_max_apps !== undefined) document.getElementById('optPage1Max').value = cfg.page1_max_apps;
       if (cfg.use_itunes_lookup !== undefined) document.getElementById('optItunes').checked = !!cfg.use_itunes_lookup;
       if (cfg.use_saved_rules !== undefined) document.getElementById('optUseRules').checked = !!cfg.use_saved_rules;
+      syncPresetChips();
     }
 
     function persistSettings() {
@@ -441,6 +474,15 @@
         el.addEventListener('input', persistSettings);
         el.addEventListener('change', persistSettings);
       });
+      document.getElementById('aiBaseUrl').addEventListener('input', syncPresetChips);
+    }
+
+    function syncPresetChips() {
+      const url = (document.getElementById('aiBaseUrl').value || '').replace(/\/+$/, '');
+      document.querySelectorAll('.preset-chip').forEach((chip) => {
+        const p = PRESETS[chip.dataset.preset];
+        chip.classList.toggle('active', !!p && p.base_url.replace(/\/+$/, '') === url);
+      });
     }
 
     function applyPreset(name) {
@@ -448,6 +490,7 @@
       if (!p) return;
       document.getElementById('aiBaseUrl').value = p.base_url;
       document.getElementById('aiModel').value = p.model;
+      syncPresetChips();
       persistSettings();
       showToast(`已切换预设并自动保存：${name}`);
     }
@@ -455,9 +498,9 @@
     function showToast(msg, ms = 3600) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.style.display = 'block';
+      el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+      el._t = setTimeout(() => el.classList.remove('show'), ms);
     }
 
     function iconUrl(bundleId) { return '/api/icon/' + encodeURIComponent(bundleId || ''); }
