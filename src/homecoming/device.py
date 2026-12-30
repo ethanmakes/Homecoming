@@ -104,10 +104,15 @@ async def backup_icon_state(
     backup_dir: Path = DEFAULT_BACKUP_DIR,
     udid: str | None = None,
     label: str = "backup",
+    state: list[Any] | None = None,
 ) -> Path:
-    """Save a lossless binary plist backup (plus JSON preview) of the current Home Screen layout."""
+    """Save a lossless binary plist backup (plus JSON preview) of the current Home Screen layout.
+
+    Pass ``state`` when the caller already fetched the layout to avoid a redundant device read.
+    """
     backup_dir.mkdir(parents=True, exist_ok=True)
-    state = await get_icon_state(udid=udid)
+    if state is None:
+        state = await get_icon_state(udid=udid)
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     plist_path = backup_dir / f"icon_state_{label}_{timestamp}.plist"
     json_path = backup_dir / f"icon_state_{label}_{timestamp}.json"
@@ -224,7 +229,7 @@ async def apply_icon_state(
     backup_path: Path | None = None
     if auto_backup:
         backup_path = await backup_icon_state(
-            backup_dir=backup_dir, udid=udid, label="pre_apply"
+            backup_dir=backup_dir, udid=udid, label="pre_apply", state=before_state
         )
 
     lockdown = await _connect_lockdown(udid)
@@ -288,6 +293,36 @@ async def get_installed_apps(udid: str | None = None) -> dict[str, dict[str, Any
     return simplified
 
 
+# Icon reads are the hottest path (200+ requests per page render), so keep one
+# SpringBoard service open per device instead of re-handshaking usbmux per icon.
+_icon_service_lock = asyncio.Lock()
+_icon_call_lock = asyncio.Lock()
+_icon_services: dict[str, SpringBoardServicesService] = {}
+
+
+async def _get_icon_service(udid: str | None) -> SpringBoardServicesService:
+    key = udid or ""
+    async with _icon_service_lock:
+        svc = _icon_services.get(key)
+        if svc is None:
+            lockdown = await _connect_lockdown(udid)
+            svc = SpringBoardServicesService(lockdown=lockdown)
+            await svc.__aenter__()
+            _icon_services[key] = svc
+        return svc
+
+
+async def _reset_icon_service(udid: str | None) -> None:
+    key = udid or ""
+    async with _icon_service_lock:
+        svc = _icon_services.pop(key, None)
+    if svc is not None:
+        try:
+            await svc.__aexit__(None, None, None)
+        except Exception:
+            pass
+
+
 async def get_icon_png(
     bundle_id: str,
     udid: str | None = None,
@@ -300,9 +335,15 @@ async def get_icon_png(
     if cache_file.exists():
         return cache_file.read_bytes()
 
-    lockdown = await _connect_lockdown(udid)
-    async with SpringBoardServicesService(lockdown=lockdown) as sb:
-        png_bytes = await sb.get_icon_pngdata(bundle_id)
+    async with _icon_call_lock:
+        try:
+            svc = await _get_icon_service(udid)
+            png_bytes = await svc.get_icon_pngdata(bundle_id)
+        except Exception:
+            # Stale channel (e.g. device reconnected): reconnect once
+            await _reset_icon_service(udid)
+            svc = await _get_icon_service(udid)
+            png_bytes = await svc.get_icon_pngdata(bundle_id)
     if png_bytes:
         cache_file.write_bytes(png_bytes)
     return png_bytes
