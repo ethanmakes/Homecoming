@@ -306,6 +306,8 @@ def build_ai_organized_layout(
 
     if saved_rules:
         for aid in saved_page1:
+            if len(page1) >= page1_max_apps:
+                break
             if aid in apps_by_id and aid not in used_ids:
                 page1.append(apps_by_id[aid])
                 used_ids.add(aid)

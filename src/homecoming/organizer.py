@@ -298,6 +298,8 @@ def build_organized_layout(
 
     if saved_rules and saved_page1:
         for pid in saved_page1:
+            if len(page1) >= page1_max_apps:
+                break
             if pid in by_id and pid not in picked_ids:
                 page1.append(by_id[pid])
                 picked_ids.add(pid)
