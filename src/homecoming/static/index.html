@@ -964,7 +964,14 @@
         for (const m of diff.moves) {
           const row = document.createElement('div');
           row.className = 'diff-row';
-          row.innerHTML = `<span>${m.name}</span><span class="diff-arrow">${m.from} → ${m.to}</span>`;
+          const nameEl = document.createElement('span');
+          nameEl.className = 'diff-name';
+          nameEl.textContent = m.name;
+          const arrowEl = document.createElement('span');
+          arrowEl.className = 'diff-arrow';
+          arrowEl.textContent = `${m.from} → ${m.to}`;
+          row.appendChild(nameEl);
+          row.appendChild(arrowEl);
           list.appendChild(row);
         }
       }
