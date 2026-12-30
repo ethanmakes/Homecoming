@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import logging
+import socket
 import threading
 import time
 from pathlib import Path
@@ -412,16 +413,28 @@ def _run_server(host: str, port: int) -> None:
     uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
+def _wait_for_server(host: str, port: int, timeout: float = 10.0) -> None:
+    """Block until the local FastAPI server accepts connections."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=0.5):
+                return
+        except OSError:
+            time.sleep(0.1)
+    raise RuntimeError(f"本地服务启动超时: http://{host}:{port}")
+
+
 def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = False) -> None:
     """Start the local FastAPI backend and open the desktop window (or browser)."""
     server_thread = threading.Thread(target=_run_server, args=(host, port), daemon=True)
     server_thread.start()
     url = f"http://{host}:{port}"
+    _wait_for_server(host, port)
 
     if use_browser:
         import webbrowser
 
-        time.sleep(0.6)
         webbrowser.open(url)
         print(f"Homecoming running at {url} (Ctrl+C to stop)")
         try:
@@ -446,7 +459,6 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
         except Exception as exc:
             logger.debug("设置 macOS Dock 图标失败: %s", exc)
 
-    time.sleep(0.5)
     webview.create_window(
         "Homecoming",
         url,
