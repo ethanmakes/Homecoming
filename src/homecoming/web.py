@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import threading
 import time
 from pathlib import Path
@@ -26,17 +27,25 @@ from homecoming.device import (
     backup_icon_state,
     get_icon_png,
     get_icon_state,
+    get_latest_pre_apply_backup,
     list_backups,
     list_devices,
     restore_icon_state,
 )
-from homecoming.organizer import build_organized_layout, summarize_layout
+from homecoming.organizer import (
+    build_organized_layout,
+    extract_all_items,
+    get_app_id,
+    make_folder,
+    summarize_layout,
+)
+from homecoming.rules import get_rules_summary, save_user_rules
+from homecoming.validator import compute_layout_diff, validate_layout_plan
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 app = FastAPI(title="Homecoming")
 
-# In-memory cache of the latest fetched raw state & previewed organized state
 _session_cache: dict[str, Any] = {
     "current_state": None,
     "preview_state": None,
@@ -47,6 +56,8 @@ class OrganizeRequest(BaseModel):
     keep_dock: bool = True
     page1_max_apps: int = 0
     keep_widgets: bool = False
+    use_itunes_lookup: bool = True
+    use_saved_rules: bool = False
 
 
 class AIOrganizeRequest(BaseModel):
@@ -57,10 +68,59 @@ class AIOrganizeRequest(BaseModel):
     keep_dock: bool = True
     page1_max_apps: int = 0
     keep_widgets: bool = False
+    use_itunes_lookup: bool = True
+    use_saved_rules: bool = False
 
 
 class RestoreRequest(BaseModel):
     filename: str
+
+
+class UpdatePreviewRequest(BaseModel):
+    summary: dict[str, Any]
+
+
+class SaveRulesRequest(BaseModel):
+    source: str = "preview"  # "preview" or "current"
+
+
+def _rebuild_plist_from_summary(
+    reference_state: list[Any], summary: dict[str, Any]
+) -> list[Any]:
+    """Reconstruct a lossless SpringBoard plist state from an edited UI summary."""
+    dock_apps, other_apps, _ = extract_all_items(reference_state)
+    icon_lookup: dict[str, dict[str, Any]] = {}
+    for app in dock_apps + other_apps:
+        aid = get_app_id(app)
+        if aid and aid not in icon_lookup:
+            icon_lookup[aid] = copy.deepcopy(app)
+
+    new_state: list[Any] = []
+    pages = summary.get("pages") or []
+    for p_idx, page in enumerate(pages):
+        page_items: list[Any] = []
+        for item in page.get("items") or []:
+            itype = item.get("type")
+            if itype == "folder":
+                f_apps = []
+                for sub in item.get("apps") or []:
+                    bid = sub.get("bundleId")
+                    if bid and bid in icon_lookup:
+                        f_apps.append(copy.deepcopy(icon_lookup[bid]))
+                if f_apps:
+                    fname = str(item.get("name") or "文件夹").strip()[:20]
+                    page_items.append(make_folder(fname, f_apps))
+            elif itype == "app":
+                bid = item.get("bundleId")
+                if bid and bid in icon_lookup:
+                    page_items.append(copy.deepcopy(icon_lookup[bid]))
+        # Keep dock even if empty, drop completely empty trailing pages
+        if p_idx == 0 or page_items:
+            new_state.append(page_items)
+
+    if not new_state:
+        new_state = [[]]
+    return new_state
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -102,12 +162,19 @@ async def api_state() -> dict[str, Any]:
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"无法读取设备桌面: {e}") from e
     _session_cache["current_state"] = state
-    return {"summary": summarize_layout(state)}
+    return {
+        "summary": summarize_layout(state),
+        "hasUndoWrite": get_latest_pre_apply_backup(DEFAULT_BACKUP_DIR) is not None,
+        "rules": get_rules_summary(),
+    }
 
 
 @app.get("/api/backups")
 async def api_backups() -> dict[str, Any]:
-    return {"backups": list_backups(DEFAULT_BACKUP_DIR)}
+    return {
+        "backups": list_backups(DEFAULT_BACKUP_DIR),
+        "hasUndoWrite": get_latest_pre_apply_backup(DEFAULT_BACKUP_DIR) is not None,
+    }
 
 
 @app.post("/api/backup")
@@ -173,12 +240,15 @@ async def api_ai_preview(req: AIOrganizeRequest) -> dict[str, Any]:
             keep_dock=req.keep_dock,
             page1_max_apps=req.page1_max_apps,
             keep_widgets=req.keep_widgets,
+            use_itunes_lookup=req.use_itunes_lookup,
+            use_saved_rules=req.use_saved_rules,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"AI 整理失败: {e}") from e
 
     _session_cache["preview_state"] = organized
-    return {"summary": summarize_layout(organized), "meta": meta}
+    validation = validate_layout_plan(current, organized).to_dict()
+    return {"summary": summarize_layout(organized), "meta": meta, "validation": validation}
 
 
 @app.post("/api/preview")
@@ -191,14 +261,38 @@ async def api_preview(req: OrganizeRequest) -> dict[str, Any]:
         except Exception as e:
             raise HTTPException(status_code=503, detail=f"请先连接设备: {e}") from e
 
-    organized = build_organized_layout(
+    organized = await asyncio.to_thread(
+        build_organized_layout,
         current,
         keep_dock=req.keep_dock,
         page1_max_apps=req.page1_max_apps,
         keep_widgets=req.keep_widgets,
+        use_itunes_lookup=req.use_itunes_lookup,
+        use_saved_rules=req.use_saved_rules,
     )
     _session_cache["preview_state"] = organized
-    return {"summary": summarize_layout(organized)}
+    validation = validate_layout_plan(current, organized).to_dict()
+    return {"summary": summarize_layout(organized), "validation": validation}
+
+
+@app.post("/api/preview/update")
+async def api_preview_update(req: UpdatePreviewRequest) -> dict[str, Any]:
+    current = _session_cache.get("current_state")
+    if current is None:
+        raise HTTPException(status_code=400, detail="尚未读取设备布局")
+    rebuilt = _rebuild_plist_from_summary(current, req.summary)
+    _session_cache["preview_state"] = rebuilt
+    validation = validate_layout_plan(current, rebuilt).to_dict()
+    return {"summary": summarize_layout(rebuilt), "validation": validation}
+
+
+@app.get("/api/diff")
+async def api_diff() -> dict[str, Any]:
+    current = _session_cache.get("current_state")
+    preview = _session_cache.get("preview_state")
+    if current is None or preview is None:
+        raise HTTPException(status_code=400, detail="请先生成或编辑整理预览")
+    return compute_layout_diff(current, preview)
 
 
 @app.post("/api/apply")
@@ -207,19 +301,41 @@ async def api_apply() -> dict[str, Any]:
     if preview is None:
         raise HTTPException(status_code=400, detail="请先生成整理预览")
     try:
-        backup_path = await apply_icon_state(
+        res = await apply_icon_state(
             preview,
             backup_dir=DEFAULT_BACKUP_DIR,
             auto_backup=True,
+            verify_readback=True,
         )
-        _session_cache["current_state"] = preview
+        _session_cache["current_state"] = await get_icon_state()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"应用布局失败: {e}") from e
 
     return {
         "ok": True,
-        "backupFilename": backup_path.name if backup_path else None,
+        "backupFilename": res.get("backupFilename"),
+        "verified": res.get("verified", False),
+        "adjusted": res.get("adjusted", False),
         "backups": list_backups(DEFAULT_BACKUP_DIR),
+        "hasUndoWrite": get_latest_pre_apply_backup(DEFAULT_BACKUP_DIR) is not None,
+        "summary": summarize_layout(_session_cache["current_state"]),
+    }
+
+
+@app.post("/api/undo-last-write")
+async def api_undo_last_write() -> dict[str, Any]:
+    latest = get_latest_pre_apply_backup(DEFAULT_BACKUP_DIR)
+    if latest is None:
+        raise HTTPException(status_code=404, detail="暂无可撤销的写入记录")
+    try:
+        await restore_icon_state(latest)
+        _session_cache["current_state"] = await get_icon_state()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"撤销写入失败: {e}") from e
+    return {
+        "ok": True,
+        "restoredFrom": latest.name,
+        "summary": summarize_layout(_session_cache["current_state"]),
     }
 
 
@@ -238,6 +354,19 @@ async def api_restore(req: RestoreRequest) -> dict[str, Any]:
         "ok": True,
         "summary": summarize_layout(_session_cache["current_state"]),
     }
+
+
+@app.post("/api/rules/save")
+async def api_save_rules(req: SaveRulesRequest) -> dict[str, Any]:
+    state = (
+        _session_cache.get("preview_state")
+        if req.source == "preview" and _session_cache.get("preview_state") is not None
+        else _session_cache.get("current_state")
+    )
+    if state is None:
+        raise HTTPException(status_code=400, detail="暂无可保存的布局")
+    save_user_rules(state)
+    return {"ok": True, "rules": get_rules_summary()}
 
 
 @app.get("/api/icon/{bundle_id:path}")
@@ -302,8 +431,8 @@ def launch_gui(host: str = "127.0.0.1", port: int = 18765, use_browser: bool = F
     webview.create_window(
         "Homecoming",
         url,
-        width=1180,
-        height=800,
-        min_size=(960, 660),
+        width=1280,
+        height=820,
+        min_size=(1020, 680),
     )
     webview.start(_set_macos_dock_icon)

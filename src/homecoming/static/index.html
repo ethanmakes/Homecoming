@@ -17,158 +17,131 @@
       --ai: #8b5cf6;
       --ai-hover: #7c3aed;
       --success: #22c55e;
+      --danger: #ef4444;
       --glass: rgba(255, 255, 255, 0.14);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-    }
+    * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
     *::-webkit-scrollbar { width: 6px; height: 6px; }
     *::-webkit-scrollbar-track { background: transparent; }
-    *::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      transition: background 0.15s;
-    }
+    *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
     *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
     *::-webkit-scrollbar-corner { background: transparent; }
     .grid::-webkit-scrollbar { display: none; }
     .grid { scrollbar-width: none; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      background: var(--bg); color: var(--text); height: 100vh;
+      display: flex; flex-direction: column; overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
     header {
-      height: 54px;
-      padding: 0 22px;
-      border-bottom: 1px solid var(--panel-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(23, 26, 35, 0.85);
-      backdrop-filter: blur(12px);
+      height: 54px; padding: 0 20px; border-bottom: 1px solid var(--panel-border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(23, 26, 35, 0.88); backdrop-filter: blur(12px); flex-shrink: 0;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
     .brand-logo { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .device-pill {
-      display: flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 999px;
+      display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
       background: rgba(255,255,255,0.06); border: 1px solid var(--panel-border);
-      font-size: 13px; color: var(--muted);
+      font-size: 12.5px; color: var(--muted);
     }
     .device-pill.connected { color: #dcfce7; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
     .device-pill.connected .status-dot { background: var(--success); }
 
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 390px;
-      overflow: hidden;
-    }
+    main { flex: 1; display: grid; grid-template-columns: 1fr 380px; overflow: hidden; }
     .stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      gap: 12px;
-      overflow-y: auto;
-      background: radial-gradient(circle at 30% 20%, rgba(139,92,246,0.14), transparent 55%),
-                  radial-gradient(circle at 75% 80%, rgba(59,130,246,0.12), transparent 50%);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 18px 18px; gap: 12px; overflow: hidden;
+      background: radial-gradient(circle at 25% 20%, rgba(139,92,246,0.13), transparent 55%),
+                  radial-gradient(circle at 80% 80%, rgba(59,130,246,0.11), transparent 50%);
+    }
+    .stage-toolbar {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap;
     }
     .mode-switch {
-      display: flex; gap: 6px; background: var(--panel);
-      padding: 4px; border-radius: 12px; border: 1px solid var(--panel-border);
+      display: flex; gap: 4px; background: var(--panel); padding: 4px;
+      border-radius: 11px; border: 1px solid var(--panel-border);
     }
     .mode-btn {
-      padding: 7px 16px; border: none; border-radius: 8px; cursor: pointer;
-      background: transparent; color: var(--muted); font-size: 13px; font-weight: 550;
-      transition: all 0.15s;
+      padding: 6px 14px; border: none; border-radius: 8px; cursor: pointer;
+      background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 550; transition: all 0.15s;
     }
     .mode-btn.active { background: var(--accent); color: #fff; }
     .mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .toolbar-right { display: flex; align-items: center; gap: 6px; }
+    .edit-hint { font-size: 12px; color: var(--muted); }
 
-    .iphone-frame {
-      width: 344px;
-      height: 620px;
-      border-radius: 44px;
-      padding: 16px 16px 14px;
-      background: linear-gradient(160deg, #1e293b 0%, #0f172a 55%, #1e1b4b 100%);
-      border: 5px solid #2b3142;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      position: relative;
+    .pages-canvas {
+      flex: 1; width: 100%; display: flex; align-items: center; gap: 20px;
+      overflow-x: auto; overflow-y: hidden; padding: 6px 12px 10px;
     }
-    .notch { width: 96px; height: 22px; background: #07090e; border-radius: 999px; margin: 0 auto 10px; }
+    .iphone-frame {
+      flex: 0 0 326px; height: 590px; border-radius: 42px; padding: 14px 14px 12px;
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 55%, #1e1b4b 100%);
+      border: 4px solid #2b3142; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: flex; flex-direction: column; position: relative; transition: border-color 0.15s;
+    }
+    .iphone-frame.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.35), 0 20px 50px rgba(0,0,0,0.5); }
+    .notch { width: 88px; height: 20px; background: #07090e; border-radius: 999px; margin: 0 auto 8px; }
     .page-header {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 8px; padding: 0 4px; font-size: 12px; color: var(--muted);
     }
     .grid {
       flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
-      grid-auto-rows: 74px; gap: 8px 6px; overflow-y: auto; padding: 2px;
+      grid-auto-rows: 72px; gap: 6px 4px; overflow-y: auto; padding: 2px; align-content: start;
     }
     .app-cell {
       display: flex; flex-direction: column; align-items: center; gap: 4px;
-      cursor: pointer; user-select: none;
+      cursor: grab; user-select: none; border-radius: 12px; padding: 2px; transition: transform 0.12s, background 0.12s;
     }
+    .app-cell:hover { background: rgba(255,255,255,0.06); }
+    .app-cell.drag-target { background: rgba(59,130,246,0.28); transform: scale(1.06); }
     .app-icon {
-      width: 50px; height: 50px; border-radius: 13px;
-      object-fit: cover; background: rgba(255,255,255,0.1);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      width: 48px; height: 48px; border-radius: 12px; object-fit: cover;
+      background: rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none;
     }
     .folder-icon {
-      width: 50px; height: 50px; border-radius: 13px;
-      background: var(--glass); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.18);
+      width: 48px; height: 48px; border-radius: 12px; background: var(--glass);
+      backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18);
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25); pointer-events: none;
     }
-    .folder-mini { width: 11px; height: 11px; border-radius: 3px; object-fit: cover; background: rgba(255,255,255,0.2); }
+    .folder-mini { width: 10px; height: 10px; border-radius: 3px; object-fit: cover; background: rgba(255,255,255,0.2); }
     .widget-chip {
-      width: 50px; height: 50px; border-radius: 13px;
-      background: rgba(59,130,246,0.25); border: 1px dashed rgba(147,197,253,0.6);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; color: #bfdbfe;
+      width: 48px; height: 48px; border-radius: 12px; background: rgba(59,130,246,0.25);
+      border: 1px dashed rgba(147,197,253,0.6); display: flex; align-items: center; justify-content: center;
+      font-size: 10.5px; color: #bfdbfe;
     }
     .app-label {
       font-size: 10.5px; color: #e2e8f0; text-align: center;
-      width: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      width: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
     }
-    .page-dots { display: flex; justify-content: center; gap: 6px; padding: 8px 0; }
-    .page-dot {
-      padding: 3px 9px; border-radius: 999px; font-size: 11px; cursor: pointer;
-      background: rgba(255,255,255,0.1); color: var(--muted); border: none;
-    }
-    .page-dot.active { background: #fff; color: #0f172a; font-weight: 600; }
     .dock {
-      height: 68px; border-radius: 24px; background: rgba(255, 255, 255, 0.14);
+      height: 64px; border-radius: 22px; background: rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(14px); display: grid; grid-template-columns: repeat(4, 1fr);
-      align-items: center; justify-items: center; padding: 0 8px;
+      align-items: center; justify-items: center; padding: 0 8px; margin-top: 6px;
     }
 
     .sidebar {
       background: var(--panel); border-left: 1px solid var(--panel-border);
-      padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
     }
     .card {
       background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border);
-      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 9px;
     }
-    .card h3 { font-size: 13.5px; font-weight: 650; color: #e2e8f0; }
+    .card h3 { font-size: 13px; font-weight: 650; color: #e2e8f0; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .stat { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 8px; text-align: center; }
-    .stat-num { font-size: 18px; font-weight: 700; color: #fff; }
-    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .stat { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 7px; text-align: center; }
+    .stat-num { font-size: 17px; font-weight: 700; color: #fff; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
     .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .preset-chip {
@@ -179,45 +152,44 @@
 
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 11.5px; color: var(--muted); }
-    .field input, .field textarea {
-      width: 100%; padding: 8px 10px; border-radius: 9px; font-size: 12.5px;
-      border: 1px solid var(--panel-border); background: #0f1117; color: #f8fafc;
-      font-family: inherit;
+    .field input, .field textarea, select {
+      width: 100%; padding: 7px 10px; border-radius: 9px; font-size: 12.5px;
+      border: 1px solid var(--panel-border); background: #0f1117; color: #f8fafc; font-family: inherit;
     }
-    .field textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
+    .field textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
 
-    .opt-row {
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 12.5px; color: #cbd5e1;
-    }
+    .opt-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; }
     .opt-row input[type="number"] {
-      width: 60px; padding: 4px 8px; border-radius: 8px;
+      width: 58px; padding: 4px 8px; border-radius: 8px;
       border: 1px solid var(--panel-border); background: #0f1117; color: #fff;
     }
     .btn {
-      width: 100%; padding: 10px 14px; border-radius: 10px; border: none;
-      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: none;
+      font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
     }
+    .btn-sm { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 8px; }
     .btn-ai { background: var(--ai); color: #fff; }
     .btn-ai:hover { background: var(--ai-hover); }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-success { background: #16a34a; color: #fff; }
     .btn-success:hover { background: #15803d; }
+    .btn-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+    .btn-warn:hover { background: rgba(245, 158, 11, 0.3); }
     .btn-ghost { background: rgba(255,255,255,0.07); color: #e2e8f0; }
     .btn-ghost:hover { background: rgba(255,255,255,0.12); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow-y: auto; }
+    .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
     .backup-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.04); font-size: 12px;
+      padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); font-size: 11.5px;
     }
     .backup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
     .restore-btn {
-      flex-shrink: 0; padding: 4px 9px; border-radius: 6px; border: none;
-      background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11.5px; cursor: pointer;
+      flex-shrink: 0; padding: 3px 8px; border-radius: 6px; border: none;
+      background: rgba(239,68,68,0.18); color: #fca5a5; font-size: 11px; cursor: pointer;
     }
     .restore-btn:hover { background: rgba(239,68,68,0.32); }
 
@@ -225,23 +197,33 @@
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
       padding: 10px 18px; border-radius: 10px; font-size: 13px;
       background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; z-index: 99;
-      max-width: 80vw;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; z-index: 99; max-width: 80vw;
     }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; z-index: 50;
     }
     .modal {
-      width: 440px; max-height: 72vh; background: #1c202c;
-      border: 1px solid rgba(255,255,255,0.12); border-radius: 22px;
-      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+      width: 490px; max-height: 78vh; background: #1c202c;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 20px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .modal-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px;
-      overflow-y: auto; padding: 4px;
+      overflow-y: auto; padding: 4px; max-height: 46vh;
     }
+    .diff-badge {
+      padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #bbf7d0;
+    }
+    .diff-badge.error { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+    .diff-list {
+      max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.22); font-size: 12px;
+    }
+    .diff-row { display: flex; justify-content: space-between; gap: 8px; color: #cbd5e1; }
+    .diff-arrow { color: var(--muted); font-size: 11.5px; text-align: right; }
   </style>
 </head>
 <body>
@@ -250,32 +232,32 @@
       <img src="/logo.png" class="brand-logo" alt="Homecoming" />
       <span>Homecoming</span>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;">
+    <div class="header-actions">
       <div id="devicePill" class="device-pill">
         <span class="status-dot"></span>
         <span id="deviceText">正在检测 iPhone...</span>
       </div>
-      <button class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:12.5px;" onclick="refreshAll()">刷新连接</button>
+      <button id="btnUndoWrite" class="btn btn-sm btn-warn" disabled onclick="undoLastWrite()">撤销上次写入</button>
+      <button class="btn btn-sm btn-ghost" onclick="refreshAll()">刷新连接</button>
     </div>
   </header>
 
   <main>
     <section class="stage">
-      <div class="mode-switch">
-        <button id="btnModeCurrent" class="mode-btn active" onclick="setMode('current')">当前手机桌面</button>
-        <button id="btnModePreview" class="mode-btn" disabled onclick="setMode('preview')">整理后预览</button>
+      <div class="stage-toolbar">
+        <div class="mode-switch">
+          <button id="btnModeCurrent" class="mode-btn active" onclick="setMode('current')">当前手机桌面</button>
+          <button id="btnModePreview" class="mode-btn" disabled onclick="setMode('preview')">整理编辑预览</button>
+        </div>
+        <div class="toolbar-right">
+          <span id="editHint" class="edit-hint">多页并排 · 支持拖拽 App 到任意页或文件夹</span>
+          <button id="btnEditCurrent" class="btn btn-sm btn-ghost" onclick="forkCurrentToPreview()">手动编辑当前桌面</button>
+          <button id="btnAddPage" class="btn btn-sm btn-ghost" style="display:none;" onclick="addEmptyPage()">+ 加一页</button>
+          <button id="btnUndoEdit" class="btn btn-sm btn-ghost" disabled onclick="undoEdit()">撤销 (⌘Z)</button>
+        </div>
       </div>
 
-      <div class="iphone-frame">
-        <div class="notch"></div>
-        <div class="page-header">
-          <span id="pageTitle">第 1 页</span>
-          <span id="pageHint">点击文件夹可查看内部 App</span>
-        </div>
-        <div id="grid" class="grid"></div>
-        <div id="pageDots" class="page-dots"></div>
-        <div id="dock" class="dock"></div>
-      </div>
+      <div id="pagesCanvas" class="pages-canvas"></div>
     </section>
 
     <aside class="sidebar">
@@ -289,7 +271,7 @@
       </div>
 
       <div class="card">
-        <h3>AI 智能整理（OpenAI 兼容接口）</h3>
+        <h3>AI 智能整理（OpenAI 兼容）</h3>
         <div class="preset-row">
           <button class="preset-chip" onclick="applyPreset('deepseek')">DeepSeek</button>
           <button class="preset-chip" onclick="applyPreset('openai')">OpenAI</button>
@@ -301,7 +283,7 @@
           <input id="aiBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
         </div>
         <div class="field">
-          <label>API Key（仅保存在本地 data/，不会上传或进 Git）</label>
+          <label>API Key（仅存本地 data/，绝不进 Git）</label>
           <input id="aiApiKey" type="password" placeholder="sk-..." />
         </div>
         <div class="field">
@@ -309,8 +291,8 @@
           <input id="aiModel" type="text" placeholder="deepseek-chat" />
         </div>
         <div class="field">
-          <label>你的画像与分类偏好（告诉 AI 怎么归类，不猜地域/全家桶）</label>
-          <textarea id="aiPrompt" style="min-height: 120px;"></textarea>
+          <label>画像与分类偏好</label>
+          <textarea id="aiPrompt"></textarea>
         </div>
         <label class="opt-row">
           <span>保留底部 Dock 栏</span>
@@ -321,20 +303,25 @@
           <input id="optPage1Max" type="number" min="0" max="24" value="0" />
         </label>
         <label class="opt-row">
-          <span>保留小组件（实验性）</span>
-          <input id="optKeepWidgets" type="checkbox" />
+          <span>App Store 官方分类增强（免费）</span>
+          <input id="optItunes" type="checkbox" checked />
+        </label>
+        <label class="opt-row">
+          <span id="lblSavedRules">优先复用已保存的个人规则</span>
+          <input id="optUseRules" type="checkbox" />
         </label>
         <div class="btn-row">
           <button id="btnAiPreview" class="btn btn-ai" onclick="generateAIPreview()">AI 生成预览</button>
           <button class="btn btn-ghost" onclick="generateRulePreview()">本地规则预览</button>
         </div>
-        <button id="btnApply" class="btn btn-success" disabled onclick="applyLayout()">应用到 iPhone（自动先备份）</button>
+        <button id="btnApply" class="btn btn-success" disabled onclick="openReviewModal()">核对变更并写入 iPhone</button>
+        <button class="btn btn-ghost" onclick="saveAsMyRules()">记住当前布局为我的规则</button>
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <h3>安全备份与恢复</h3>
-          <button class="btn btn-ghost" style="width:auto;padding:4px 10px;font-size:12px;" onclick="createBackup()">立即备份</button>
+          <button class="btn btn-sm btn-ghost" onclick="createBackup()">立即备份</button>
         </div>
         <div id="backupList" class="backup-list">
           <div style="font-size:12px;color:var(--muted);">暂无备份</div>
@@ -343,13 +330,34 @@
     </aside>
   </main>
 
+  <!-- Folder Edit Modal -->
   <div id="folderModal" class="modal-backdrop" onclick="if(event.target===this) closeFolder()">
     <div class="modal">
       <div class="modal-head">
-        <h3 id="modalTitle">文件夹</h3>
-        <button class="btn btn-ghost" style="width:auto;padding:4px 10px;font-size:12px;" onclick="closeFolder()">关闭</button>
+        <input id="modalFolderName" type="text" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--panel-border);background:#0f1117;color:#fff;font-size:14px;font-weight:600;" />
+        <button id="btnSaveFolderName" class="btn btn-sm btn-primary" onclick="renameActiveFolder()">改名</button>
+        <button class="btn btn-sm btn-ghost" onclick="closeFolder()">关闭</button>
       </div>
+      <div id="folderMergeRow" style="display:none;gap:8px;align-items:center;">
+        <select id="mergeTargetSelect" style="flex:1;"></select>
+        <button class="btn btn-sm btn-ghost" onclick="mergeActiveFolder()">合并到目标文件夹</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);" id="modalFolderHint">点击 App 可将其移出到当前页</div>
       <div id="modalGrid" class="modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Review Changes Diff Modal -->
+  <div id="reviewModal" class="modal-backdrop" onclick="if(event.target===this) closeReviewModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>写入前安全核对（Review Changes）</h3>
+        <button class="btn btn-sm btn-ghost" onclick="closeReviewModal()">取消</button>
+      </div>
+      <div id="diffValidationBadge" class="diff-badge">正在校验...</div>
+      <div id="diffStats" style="font-size:12.5px;color:#cbd5e1;"></div>
+      <div id="diffList" class="diff-list"></div>
+      <button id="btnConfirmApply" class="btn btn-success" onclick="confirmApplyLayout()">确认写入 iPhone（自动备份 + 写后回读校验）</button>
     </div>
   </div>
 
@@ -359,7 +367,9 @@
     let currentSummary = null;
     let previewSummary = null;
     let activeMode = 'current';
-    let activePageIdx = 1;
+    let undoStack = [];
+    let dragPayload = null;
+    let activeFolderCtx = null; // { pageIdx, itemIdx }
 
     const PRESETS = {
       deepseek: { base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
@@ -367,9 +377,10 @@
       gemini: { base_url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
       ollama: { base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:14b' },
     };
-
-    const STORAGE_KEY = 'homecoming_ai_settings_v1';
+    const STORAGE_KEY = 'homecoming_ai_settings_v2';
     let _saveTimer = null;
+
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
     function readSettingsFromUI() {
       return {
@@ -379,7 +390,8 @@
         user_prompt: document.getElementById('aiPrompt').value,
         keep_dock: document.getElementById('optKeepDock').checked,
         page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '0', 10),
-        keep_widgets: document.getElementById('optKeepWidgets').checked,
+        use_itunes_lookup: document.getElementById('optItunes').checked,
+        use_saved_rules: document.getElementById('optUseRules').checked,
       };
     }
 
@@ -395,7 +407,8 @@
       }
       if (cfg.keep_dock !== undefined) document.getElementById('optKeepDock').checked = !!cfg.keep_dock;
       if (cfg.page1_max_apps !== undefined) document.getElementById('optPage1Max').value = cfg.page1_max_apps;
-      if (cfg.keep_widgets !== undefined) document.getElementById('optKeepWidgets').checked = !!cfg.keep_widgets;
+      if (cfg.use_itunes_lookup !== undefined) document.getElementById('optItunes').checked = !!cfg.use_itunes_lookup;
+      if (cfg.use_saved_rules !== undefined) document.getElementById('optUseRules').checked = !!cfg.use_saved_rules;
     }
 
     function persistSettings() {
@@ -404,15 +417,14 @@
       clearTimeout(_saveTimer);
       _saveTimer = setTimeout(() => {
         fetch('/api/ai/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(s),
         }).catch(() => {});
       }, 300);
     }
 
     function bindAutoSave() {
-      ['aiBaseUrl', 'aiApiKey', 'aiModel', 'aiPrompt', 'optKeepDock', 'optPage1Max', 'optKeepWidgets'].forEach((id) => {
+      ['aiBaseUrl', 'aiApiKey', 'aiModel', 'aiPrompt', 'optKeepDock', 'optPage1Max', 'optItunes', 'optUseRules'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('input', persistSettings);
@@ -437,21 +449,14 @@
       el._t = setTimeout(() => { el.style.display = 'none'; }, ms);
     }
 
-    function iconUrl(bundleId) {
-      return '/api/icon/' + encodeURIComponent(bundleId || '');
-    }
+    function iconUrl(bundleId) { return '/api/icon/' + encodeURIComponent(bundleId || ''); }
 
     async function loadAIConfig() {
-      // 1. Restore instantly from localStorage if present
       let localCfg = null;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          localCfg = JSON.parse(raw);
-          applySettingsToUI(localCfg);
-        }
+        if (raw) { localCfg = JSON.parse(raw); applySettingsToUI(localCfg); }
       } catch (_) {}
-      // 2. Sync with backend data/ai_config.json (authoritative local file)
       try {
         const res = await fetch('/api/ai/config');
         if (!res.ok) return;
@@ -461,6 +466,15 @@
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(readSettingsFromUI())); } catch (_) {}
         }
       } catch (_) {}
+    }
+
+    function updateRulesBadge(rules) {
+      const lbl = document.getElementById('lblSavedRules');
+      if (rules && rules.exists) {
+        lbl.textContent = `复用已保存规则（${rules.appCount} App / ${rules.folderCount} 文件夹）`;
+      } else {
+        lbl.textContent = '优先复用已保存的个人规则（暂无）';
+      }
     }
 
     async function refreshAll() {
@@ -478,17 +492,18 @@
           txt.textContent = '未检测到 iPhone（请插数据线并信任电脑）';
           return;
         }
-
         const [sRes, bRes] = await Promise.all([fetch('/api/state'), fetch('/api/backups')]);
         if (sRes.ok) {
           const sData = await sRes.json();
           currentSummary = sData.summary;
-          activePageIdx = 1;
+          document.getElementById('btnUndoWrite').disabled = !sData.hasUndoWrite;
+          updateRulesBadge(sData.rules);
           render();
         }
         if (bRes.ok) {
           const bData = await bRes.json();
           renderBackups(bData.backups);
+          document.getElementById('btnUndoWrite').disabled = !bData.hasUndoWrite;
         }
       } catch (e) {
         showToast('连接失败: ' + e.message);
@@ -497,10 +512,71 @@
 
     function setMode(mode) {
       activeMode = mode;
-      activePageIdx = 1;
       document.getElementById('btnModeCurrent').classList.toggle('active', mode === 'current');
       document.getElementById('btnModePreview').classList.toggle('active', mode === 'preview');
+      document.getElementById('btnAddPage').style.display = mode === 'preview' ? 'inline-block' : 'none';
       render();
+    }
+
+    function forkCurrentToPreview() {
+      if (!currentSummary) return;
+      previewSummary = clone(currentSummary);
+      undoStack = [];
+      document.getElementById('btnModePreview').disabled = false;
+      document.getElementById('btnApply').disabled = false;
+      syncPreviewToServer();
+      setMode('preview');
+      showToast('已进入编辑模式：直接拖拽 App 跨页或拖进文件夹，⌘Z 可撤销');
+    }
+
+    function pushUndo() {
+      if (!previewSummary) return;
+      undoStack.push(clone(previewSummary));
+      if (undoStack.length > 40) undoStack.shift();
+      document.getElementById('btnUndoEdit').disabled = false;
+    }
+
+    function undoEdit() {
+      if (undoStack.length === 0) return;
+      previewSummary = undoStack.pop();
+      document.getElementById('btnUndoEdit').disabled = undoStack.length === 0;
+      recountSummary(previewSummary);
+      render();
+      syncPreviewToServer();
+      showToast('已撤销上一步编辑');
+    }
+
+    function recountSummary(summary) {
+      let apps = 0, folders = 0;
+      for (const p of summary.pages || []) {
+        for (const it of p.items || []) {
+          if (it.type === 'folder') { folders++; it.count = (it.apps || []).length; apps += it.count; }
+          else if (it.type === 'app') { apps++; }
+        }
+      }
+      summary.totalApps = apps;
+      summary.totalFolders = folders;
+      summary.totalPages = Math.max(0, (summary.pages || []).length - 1);
+    }
+
+    async function syncPreviewToServer() {
+      if (!previewSummary) return;
+      try {
+        await fetch('/api/preview/update', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ summary: previewSummary }),
+        });
+      } catch (_) {}
+    }
+
+    function addEmptyPage() {
+      if (activeMode !== 'preview' || !previewSummary) return;
+      pushUndo();
+      const idx = previewSummary.pages.length;
+      previewSummary.pages.push({ index: idx, label: `第 ${idx} 页`, items: [] });
+      recountSummary(previewSummary);
+      render();
+      syncPreviewToServer();
     }
 
     function render() {
@@ -511,103 +587,281 @@
       document.getElementById('statPages').textContent = summary.totalPages;
       document.getElementById('statFolders').textContent = summary.totalFolders;
 
+      const editable = activeMode === 'preview';
+      const canvas = document.getElementById('pagesCanvas');
+      canvas.innerHTML = '';
+
       const pages = summary.pages || [];
       const dockPage = pages[0] || { items: [] };
       const contentPages = pages.slice(1);
-      if (activePageIdx < 1 || activePageIdx > contentPages.length) activePageIdx = 1;
 
-      const currentPage = contentPages[activePageIdx - 1] || { label: '空', items: [] };
-      document.getElementById('pageTitle').textContent = currentPage.label;
+      contentPages.forEach((page, cIdx) => {
+        const realPageIdx = cIdx + 1;
+        const frame = document.createElement('div');
+        frame.className = 'iphone-frame';
 
-      const grid = document.getElementById('grid');
-      grid.innerHTML = '';
-      for (const item of currentPage.items) {
-        const cell = document.createElement('div');
-        cell.className = 'app-cell';
-        if (item.type === 'folder') {
-          const fBox = document.createElement('div');
-          fBox.className = 'folder-icon';
-          for (const sub of (item.apps || []).slice(0, 9)) {
-            const img = document.createElement('img');
-            img.className = 'folder-mini';
-            img.loading = 'lazy';
-            img.src = iconUrl(sub.bundleId);
-            fBox.appendChild(img);
-          }
-          cell.appendChild(fBox);
-          const lbl = document.createElement('div');
-          lbl.className = 'app-label';
-          lbl.textContent = `${item.name} (${item.count})`;
-          cell.appendChild(lbl);
-          cell.onclick = () => openFolder(item);
-        } else if (item.type === 'widget') {
-          const w = document.createElement('div');
-          w.className = 'widget-chip';
-          w.textContent = '组件';
-          cell.appendChild(w);
-          const lbl = document.createElement('div');
-          lbl.className = 'app-label';
-          lbl.textContent = item.name || '小组件';
-          cell.appendChild(lbl);
-        } else {
-          const img = document.createElement('img');
-          img.className = 'app-icon';
-          img.loading = 'lazy';
-          img.src = iconUrl(item.bundleId);
-          cell.appendChild(img);
-          const lbl = document.createElement('div');
-          lbl.className = 'app-label';
-          lbl.textContent = item.name;
-          cell.appendChild(lbl);
+        if (editable) {
+          frame.ondragover = (e) => { e.preventDefault(); frame.classList.add('drag-over'); };
+          frame.ondragleave = () => frame.classList.remove('drag-over');
+          frame.ondrop = (e) => {
+            e.preventDefault();
+            frame.classList.remove('drag-over');
+            if (!dragPayload) return;
+            moveItemToPage(dragPayload, realPageIdx);
+            dragPayload = null;
+          };
         }
-        grid.appendChild(cell);
-      }
 
-      const dots = document.getElementById('pageDots');
-      dots.innerHTML = '';
-      contentPages.forEach((p, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'page-dot' + (idx + 1 === activePageIdx ? ' active' : '');
-        btn.textContent = idx + 1;
-        btn.onclick = () => { activePageIdx = idx + 1; render(); };
-        dots.appendChild(btn);
+        const notch = document.createElement('div');
+        notch.className = 'notch';
+        frame.appendChild(notch);
+
+        const header = document.createElement('div');
+        header.className = 'page-header';
+        header.innerHTML = `<span>第 ${realPageIdx} 页</span><span>${page.items.length} 项</span>`;
+        frame.appendChild(header);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+
+        page.items.forEach((item, itemIdx) => {
+          const cell = document.createElement('div');
+          cell.className = 'app-cell';
+          cell.draggable = editable && (item.type === 'app' || item.type === 'folder');
+
+          if (editable) {
+            cell.ondragstart = (e) => {
+              e.stopPropagation();
+              dragPayload = { pageIdx: realPageIdx, itemIdx, type: item.type };
+            };
+            cell.ondragover = (e) => {
+              if (!dragPayload) return;
+              if (dragPayload.pageIdx === realPageIdx && dragPayload.itemIdx === itemIdx) return;
+              e.preventDefault();
+              e.stopPropagation();
+              cell.classList.add('drag-target');
+            };
+            cell.ondragleave = () => cell.classList.remove('drag-target');
+            cell.ondrop = (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              cell.classList.remove('drag-target');
+              if (!dragPayload) return;
+              handleDropOnItem(dragPayload, realPageIdx, itemIdx);
+              dragPayload = null;
+            };
+          }
+
+          if (item.type === 'folder') {
+            const fBox = document.createElement('div');
+            fBox.className = 'folder-icon';
+            for (const sub of (item.apps || []).slice(0, 9)) {
+              const img = document.createElement('img');
+              img.className = 'folder-mini'; img.loading = 'lazy'; img.src = iconUrl(sub.bundleId);
+              fBox.appendChild(img);
+            }
+            cell.appendChild(fBox);
+            const lbl = document.createElement('div');
+            lbl.className = 'app-label'; lbl.textContent = `${item.name} (${item.count})`;
+            cell.appendChild(lbl);
+            cell.onclick = () => openFolder(realPageIdx, itemIdx);
+          } else if (item.type === 'widget') {
+            const w = document.createElement('div');
+            w.className = 'widget-chip'; w.textContent = '组件';
+            cell.appendChild(w);
+            const lbl = document.createElement('div');
+            lbl.className = 'app-label'; lbl.textContent = item.name || '小组件';
+            cell.appendChild(lbl);
+          } else {
+            const img = document.createElement('img');
+            img.className = 'app-icon'; img.loading = 'lazy'; img.src = iconUrl(item.bundleId);
+            cell.appendChild(img);
+            const lbl = document.createElement('div');
+            lbl.className = 'app-label'; lbl.textContent = item.name;
+            cell.appendChild(lbl);
+          }
+          grid.appendChild(cell);
+        });
+        frame.appendChild(grid);
+
+        const dock = document.createElement('div');
+        dock.className = 'dock';
+        for (const dItem of dockPage.items) {
+          const img = document.createElement('img');
+          img.className = 'app-icon'; img.style.width = '44px'; img.style.height = '44px';
+          img.src = iconUrl(dItem.bundleId); img.title = dItem.name;
+          dock.appendChild(img);
+        }
+        frame.appendChild(dock);
+        canvas.appendChild(frame);
       });
-
-      const dock = document.getElementById('dock');
-      dock.innerHTML = '';
-      for (const item of dockPage.items) {
-        const img = document.createElement('img');
-        img.className = 'app-icon';
-        img.style.width = '46px';
-        img.style.height = '46px';
-        img.src = iconUrl(item.bundleId);
-        img.title = item.name;
-        dock.appendChild(img);
-      }
     }
 
-    function openFolder(folder) {
-      document.getElementById('modalTitle').textContent = `${folder.name}（${folder.count} 个 App）`;
+    function moveItemToPage(src, targetPageIdx) {
+      if (src.pageIdx === targetPageIdx) return;
+      pushUndo();
+      const [moved] = previewSummary.pages[src.pageIdx].items.splice(src.itemIdx, 1);
+      previewSummary.pages[targetPageIdx].items.push(moved);
+      recountSummary(previewSummary);
+      render();
+      syncPreviewToServer();
+    }
+
+    function handleDropOnItem(src, targetPageIdx, targetItemIdx) {
+      if (src.pageIdx === targetPageIdx && src.itemIdx === targetItemIdx) return;
+      const targetItem = previewSummary.pages[targetPageIdx].items[targetItemIdx];
+      const srcItem = previewSummary.pages[src.pageIdx].items[src.itemIdx];
+      if (!srcItem || !targetItem) return;
+
+      pushUndo();
+      // App dropped onto Folder -> file into folder
+      if (srcItem.type === 'app' && targetItem.type === 'folder') {
+        previewSummary.pages[src.pageIdx].items.splice(src.itemIdx, 1);
+        targetItem.apps.push(srcItem);
+        showToast(`已将「${srcItem.name}」移入文件夹「${targetItem.name}」`);
+      }
+      // App dropped onto App -> create a new folder
+      else if (srcItem.type === 'app' && targetItem.type === 'app') {
+        const removed = previewSummary.pages[src.pageIdx].items.splice(src.itemIdx, 1)[0];
+        let adjTargetIdx = targetItemIdx;
+        if (src.pageIdx === targetPageIdx && src.itemIdx < targetItemIdx) adjTargetIdx--;
+        const existing = previewSummary.pages[targetPageIdx].items[adjTargetIdx];
+        previewSummary.pages[targetPageIdx].items[adjTargetIdx] = {
+          type: 'folder',
+          name: '新文件夹',
+          count: 2,
+          apps: [existing, removed],
+        };
+        showToast(`已合并为新文件夹（点击可改名）`);
+      }
+      // Folder dropped onto Folder -> merge folders
+      else if (srcItem.type === 'folder' && targetItem.type === 'folder') {
+        const removed = previewSummary.pages[src.pageIdx].items.splice(src.itemIdx, 1)[0];
+        targetItem.apps.push(...(removed.apps || []));
+        showToast(`已将「${removed.name}」合并进「${targetItem.name}」`);
+      }
+      // Otherwise reorder
+      else {
+        const [moved] = previewSummary.pages[src.pageIdx].items.splice(src.itemIdx, 1);
+        let insertIdx = targetItemIdx;
+        if (src.pageIdx === targetPageIdx && src.itemIdx < targetItemIdx) insertIdx--;
+        previewSummary.pages[targetPageIdx].items.splice(insertIdx, 0, moved);
+      }
+
+      recountSummary(previewSummary);
+      render();
+      syncPreviewToServer();
+    }
+
+    function openFolder(pageIdx, itemIdx) {
+      const summary = activeMode === 'preview' ? previewSummary : currentSummary;
+      const folder = summary.pages[pageIdx].items[itemIdx];
+      if (!folder || folder.type !== 'folder') return;
+      activeFolderCtx = { pageIdx, itemIdx };
+      const editable = activeMode === 'preview';
+
+      const nameInput = document.getElementById('modalFolderName');
+      nameInput.value = folder.name;
+      nameInput.readOnly = !editable;
+      document.getElementById('btnSaveFolderName').style.display = editable ? 'inline-block' : 'none';
+      document.getElementById('modalFolderHint').textContent = editable
+        ? '点击任意 App 可将其移出到当前页；也可在上方改名或合并到其他文件夹'
+        : '当前为只读查看模式（点击「手动编辑当前桌面」或生成预览后可拖拽编辑）';
+
+      // Populate merge dropdown
+      const mergeRow = document.getElementById('folderMergeRow');
+      const sel = document.getElementById('mergeTargetSelect');
+      sel.innerHTML = '';
+      if (editable) {
+        let count = 0;
+        summary.pages.slice(1).forEach((p, idx) => {
+          const rIdx = idx + 1;
+          p.items.forEach((it, iIdx) => {
+            if (it.type === 'folder' && !(rIdx === pageIdx && iIdx === itemIdx)) {
+              const opt = document.createElement('option');
+              opt.value = `${rIdx}:${iIdx}`;
+              opt.textContent = `第 ${rIdx} 页 · ${it.name} (${it.count})`;
+              sel.appendChild(opt);
+              count++;
+            }
+          });
+        });
+        mergeRow.style.display = count > 0 ? 'flex' : 'none';
+      } else {
+        mergeRow.style.display = 'none';
+      }
+
       const mg = document.getElementById('modalGrid');
       mg.innerHTML = '';
-      for (const app of folder.apps || []) {
+      (folder.apps || []).forEach((app, appIdx) => {
         const cell = document.createElement('div');
         cell.className = 'app-cell';
+        cell.style.cursor = editable ? 'pointer' : 'default';
         const img = document.createElement('img');
-        img.className = 'app-icon';
-        img.src = iconUrl(app.bundleId);
+        img.className = 'app-icon'; img.src = iconUrl(app.bundleId);
         const lbl = document.createElement('div');
-        lbl.className = 'app-label';
-        lbl.textContent = app.name;
+        lbl.className = 'app-label'; lbl.textContent = app.name;
         cell.appendChild(img);
         cell.appendChild(lbl);
+        if (editable) {
+          cell.title = '点击移出文件夹到当前页';
+          cell.onclick = () => popAppFromFolder(appIdx);
+        }
         mg.appendChild(cell);
-      }
+      });
       document.getElementById('folderModal').style.display = 'flex';
+    }
+
+    function renameActiveFolder() {
+      if (!activeFolderCtx || activeMode !== 'preview') return;
+      const newName = document.getElementById('modalFolderName').value.trim();
+      if (!newName) return;
+      pushUndo();
+      previewSummary.pages[activeFolderCtx.pageIdx].items[activeFolderCtx.itemIdx].name = newName;
+      render();
+      syncPreviewToServer();
+      showToast(`已重命名为「${newName}」`);
+    }
+
+    function mergeActiveFolder() {
+      if (!activeFolderCtx || activeMode !== 'preview') return;
+      const val = document.getElementById('mergeTargetSelect').value;
+      if (!val) return;
+      const [tPage, tItem] = val.split(':').map(Number);
+      pushUndo();
+      const srcFolder = previewSummary.pages[activeFolderCtx.pageIdx].items[activeFolderCtx.itemIdx];
+      const tgtFolder = previewSummary.pages[tPage].items[tItem];
+      tgtFolder.apps.push(...(srcFolder.apps || []));
+      previewSummary.pages[activeFolderCtx.pageIdx].items.splice(activeFolderCtx.itemIdx, 1);
+      recountSummary(previewSummary);
+      closeFolder();
+      render();
+      syncPreviewToServer();
+      showToast(`已合并到「${tgtFolder.name}」`);
+    }
+
+    function popAppFromFolder(appIdx) {
+      if (!activeFolderCtx || activeMode !== 'preview') return;
+      pushUndo();
+      const { pageIdx, itemIdx } = activeFolderCtx;
+      const folder = previewSummary.pages[pageIdx].items[itemIdx];
+      const [app] = folder.apps.splice(appIdx, 1);
+      previewSummary.pages[pageIdx].items.push(app);
+      if (folder.apps.length === 0) {
+        previewSummary.pages[pageIdx].items.splice(itemIdx, 1);
+        closeFolder();
+      } else {
+        openFolder(pageIdx, itemIdx);
+      }
+      recountSummary(previewSummary);
+      render();
+      syncPreviewToServer();
+      showToast(`已将「${app.name}」移出到第 ${pageIdx} 页`);
     }
 
     function closeFolder() {
       document.getElementById('folderModal').style.display = 'none';
+      activeFolderCtx = null;
     }
 
     function renderBackups(backups) {
@@ -621,81 +875,143 @@
         const row = document.createElement('div');
         row.className = 'backup-item';
         const name = document.createElement('div');
-        name.className = 'backup-name';
-        name.title = b.filename;
+        name.className = 'backup-name'; name.title = b.filename;
         name.textContent = `${b.modified.replace('T', ' ')}`;
         const btn = document.createElement('button');
-        btn.className = 'restore-btn';
-        btn.textContent = '恢复';
+        btn.className = 'restore-btn'; btn.textContent = '恢复';
         btn.onclick = () => restoreBackup(b.filename);
-        row.appendChild(name);
-        row.appendChild(btn);
+        row.appendChild(name); row.appendChild(btn);
         box.appendChild(row);
       }
     }
 
     async function generateAIPreview() {
       const btn = document.getElementById('btnAiPreview');
-      btn.disabled = true;
-      btn.textContent = 'AI 思考分类中...';
-      showToast('正在把 App 清单交给 AI 规划布局（约 10~25 秒）...', 15000);
+      btn.disabled = true; btn.textContent = 'AI 思考分类中...';
+      showToast('正在查询官方分类并交给 AI 规划布局（约 10~20 秒）...', 15000);
       try {
+        const s = readSettingsFromUI();
         const res = await fetch('/api/ai/preview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            base_url: document.getElementById('aiBaseUrl').value,
-            api_key: document.getElementById('aiApiKey').value,
-            model: document.getElementById('aiModel').value,
-            user_prompt: document.getElementById('aiPrompt').value,
-            keep_dock: document.getElementById('optKeepDock').checked,
-            page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '16', 10),
-            keep_widgets: document.getElementById('optKeepWidgets').checked,
-          }),
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(s),
         });
         const data = await res.json();
-        if (!res.ok) {
-          showToast(data.detail || 'AI 生成失败', 5000);
-          return;
-        }
+        if (!res.ok) { showToast(data.detail || 'AI 生成失败', 5000); return; }
         previewSummary = data.summary;
+        undoStack = [];
+        document.getElementById('btnUndoEdit').disabled = true;
         document.getElementById('btnModePreview').disabled = false;
         document.getElementById('btnApply').disabled = false;
         setMode('preview');
-        const extra = data.meta && data.meta.rescuedMissed > 0
-          ? `（已自动兜底 ${data.meta.rescuedMissed} 个未归类 App，零丢失）`
-          : '（全部精准归类，零遗漏）';
-        showToast(`AI 整理完成：${previewSummary.totalApps} 个 App -> ${previewSummary.totalFolders} 个文件夹 ${extra}`, 5000);
+        const m = data.meta || {};
+        showToast(`AI 完成：${previewSummary.totalFolders} 个文件夹（商店增强 ${m.itunesEnriched || 0} / 复用规则 ${m.rulesMatched || 0} / 兜底 ${m.rescuedMissed || 0}）`, 5000);
       } catch (e) {
         showToast('请求出错: ' + e.message, 5000);
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'AI 生成预览';
+        btn.disabled = false; btn.textContent = 'AI 生成预览';
       }
     }
 
     async function generateRulePreview() {
-      showToast('正在用本地规则生成预览...');
+      showToast('正在用本地规则 + App Store 分类生成预览...');
+      const s = readSettingsFromUI();
       const res = await fetch('/api/preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          keep_dock: document.getElementById('optKeepDock').checked,
-          page1_max_apps: parseInt(document.getElementById('optPage1Max').value || '16', 10),
-          keep_widgets: document.getElementById('optKeepWidgets').checked,
+          keep_dock: s.keep_dock,
+          page1_max_apps: s.page1_max_apps,
+          use_itunes_lookup: s.use_itunes_lookup,
+          use_saved_rules: s.use_saved_rules,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        showToast(err.detail || '生成失败');
-        return;
-      }
+      if (!res.ok) { const err = await res.json(); showToast(err.detail || '生成失败'); return; }
       const data = await res.json();
       previewSummary = data.summary;
+      undoStack = [];
+      document.getElementById('btnUndoEdit').disabled = true;
       document.getElementById('btnModePreview').disabled = false;
       document.getElementById('btnApply').disabled = false;
       setMode('preview');
-      showToast(`本地规则预览完成：${previewSummary.totalApps} 个 App -> ${previewSummary.totalPages} 页`);
+      showToast(`本地预览完成：${previewSummary.totalApps} 个 App -> ${previewSummary.totalFolders} 个文件夹`);
+    }
+
+    async function openReviewModal() {
+      await syncPreviewToServer();
+      const res = await fetch('/api/diff');
+      if (!res.ok) { const e = await res.json(); showToast(e.detail || '无法生成变更核对'); return; }
+      const diff = await res.json();
+      const v = diff.validation || {};
+      const badge = document.getElementById('diffValidationBadge');
+      const confirmBtn = document.getElementById('btnConfirmApply');
+      if (v.valid) {
+        badge.className = 'diff-badge';
+        badge.textContent = `✅ 安全校验通过：${v.actualAppCount} / ${v.expectedAppCount} 个 App 完整无遗漏、无重复`;
+        confirmBtn.disabled = false;
+      } else {
+        badge.className = 'diff-badge error';
+        badge.textContent = `❌ 校验未通过：${(v.errors || []).join('；')}`;
+        confirmBtn.disabled = true;
+      }
+      document.getElementById('diffStats').textContent =
+        `将移动 ${diff.movedCount} 个 App（保持原位 ${diff.unchangedCount} 个）· 新建 ${diff.newFolders.length} 个文件夹` +
+        (diff.widgetsDropped > 0 ? ` · 移除 ${diff.widgetsDropped} 个小组件` : '');
+
+      const list = document.getElementById('diffList');
+      list.innerHTML = '';
+      if ((diff.moves || []).length === 0) {
+        list.innerHTML = '<div style="color:var(--muted);">与当前手机桌面一致，无移动项</div>';
+      } else {
+        for (const m of diff.moves) {
+          const row = document.createElement('div');
+          row.className = 'diff-row';
+          row.innerHTML = `<span>${m.name}</span><span class="diff-arrow">${m.from} → ${m.to}</span>`;
+          list.appendChild(row);
+        }
+      }
+      document.getElementById('reviewModal').style.display = 'flex';
+    }
+
+    function closeReviewModal() { document.getElementById('reviewModal').style.display = 'none'; }
+
+    async function confirmApplyLayout() {
+      const btn = document.getElementById('btnConfirmApply');
+      btn.disabled = true; btn.textContent = '自动备份 + 写入 + 回读校验中...';
+      try {
+        const res = await fetch('/api/apply', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || '应用失败', 6000); return; }
+        closeReviewModal();
+        renderBackups(data.backups);
+        document.getElementById('btnUndoWrite').disabled = !data.hasUndoWrite;
+        currentSummary = data.summary;
+        setMode('current');
+        showToast(data.verified ? '✅ 写入成功且回读校验通过！拔线即可自由拖动' : '写入完成', 5000);
+      } finally {
+        btn.disabled = false; btn.textContent = '确认写入 iPhone（自动备份 + 写后回读校验）';
+      }
+    }
+
+    async function undoLastWrite() {
+      if (!confirm('确认撤销上一次写入，立刻恢复到写入前的桌面布局？')) return;
+      showToast('正在回滚上次写入...');
+      const res = await fetch('/api/undo-last-write', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) { showToast(data.detail || '撤销失败'); return; }
+      currentSummary = data.summary;
+      setMode('current');
+      showToast(`已撤销上次写入（恢复自 ${data.restoredFrom}）`);
+    }
+
+    async function saveAsMyRules() {
+      const source = activeMode === 'preview' && previewSummary ? 'preview' : 'current';
+      const res = await fetch('/api/rules/save', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showToast(data.detail || '保存规则失败'); return; }
+      updateRulesBadge(data.rules);
+      showToast(`已记住当前布局为个人规则（${data.rules.appCount} 个 App / ${data.rules.folderCount} 个文件夹）`);
     }
 
     async function createBackup() {
@@ -707,40 +1023,30 @@
       showToast('备份成功：' + data.filename);
     }
 
-    async function applyLayout() {
-      if (!confirm('确认将当前预览布局写入 iPhone？（系统会自动先备份当前桌面，随时可恢复）')) return;
-      showToast('正在自动备份并写入 iPhone...');
-      const res = await fetch('/api/apply', { method: 'POST' });
-      if (!res.ok) {
-        const err = await res.json();
-        showToast(err.detail || '应用失败');
-        return;
-      }
-      const data = await res.json();
-      renderBackups(data.backups);
-      currentSummary = previewSummary;
-      setMode('current');
-      showToast('整理完成！拔掉数据线后可随时自由拖动图标');
-    }
-
     async function restoreBackup(filename) {
       if (!confirm(`确认恢复备份 ${filename} 到 iPhone？`)) return;
       showToast('正在恢复备份...');
       const res = await fetch('/api/restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ filename }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        showToast(err.detail || '恢复失败');
-        return;
-      }
+      if (!res.ok) { const err = await res.json(); showToast(err.detail || '恢复失败'); return; }
       const data = await res.json();
       currentSummary = data.summary;
       setMode('current');
       showToast('已恢复到备份时的桌面布局！');
     }
+
+    // Keyboard shortcut: Cmd+Z / Ctrl+Z to undo layout edits
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && activeMode === 'preview') {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') {
+          e.preventDefault();
+          undoEdit();
+        }
+      }
+    });
 
     bindAutoSave();
     loadAIConfig();
