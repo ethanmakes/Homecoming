@@ -267,7 +267,7 @@ def build_organized_layout(
     current_state: list[Any],
     *,
     keep_dock: bool = True,
-    page1_max_apps: int = 16,
+    page1_max_apps: int = 0,
     keep_widgets: bool = False,
     use_itunes_lookup: bool = True,
     use_saved_rules: bool = False,
